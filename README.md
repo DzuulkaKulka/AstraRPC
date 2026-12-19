@@ -1,238 +1,156 @@
+![AstraRPC](assets/banner.png)
+
 # AstraRPC
 
-**Pomysł i prowadzenie projektu** · [@DzuulkaKulka](https://github.com/DzuulkaKulka)<br>
-**Współautor** · [@codex](https://github.com/codex)
+Show your AI coding activity on Discord. Pick which app comes first, design the two lines on your profile, and hide your activity when you step away.
 
-Projekt powstał w 100% z GPT-6.3 Astra.
+**Created and led by [@DzuulkaKulka](https://github.com/DzuulkaKulka)** · **Co-authored by [@codex](https://github.com/codex)**
 
-AstraRPC wyświetla narzędzia AI na profilu Discord przez lokalne połączenie IPC.
-Na Windows działa w zasobniku systemowym. Na macOS i Linuksie działa w tle jako usługa użytkownika.
-Nie wymaga bota, tokenu użytkownika ani wtyczki do Discorda.
+Built entirely with GPT-6.3 Astra in Codex.
 
-[macOS — prompt i skrypt](#macos) · [Linux — prompt i skrypt](#linux) · [Windows — skrypt](#instalacja-ze-źródeł)
+[Quick install](#quick-install) · [AI installation prompt](#ask-an-ai-assistant-to-install-it) · [Activity studio](#activity-studio) · [Templates](#template-fields) · [Releases](https://github.com/DzuulkaKulka/AstraRPC/releases)
 
-## Najprostsza instalacja z pomocą AI
+## Quick install
 
-Uruchom aplikację Discord. Wybierz prompt dla swojego systemu i wklej go do asystenta AI,
-który może uruchamiać polecenia na Twoim komputerze, np. Codexa lub Claude Code.
-Link do projektu jest już w treści. Nie musisz samodzielnie uruchamiać skryptów.
+Open Discord Desktop and run one command as your regular user. The release includes the runtime. No separate .NET installation, Git, Discord bot, or token is required.
 
-### Windows
+### Windows x64 · PowerShell
 
-```text
-Zainstaluj i uruchom na moim komputerze z Windows aplikację AstraRPC z repozytorium
-https://github.com/DzuulkaKulka/AstraRPC
-
-Pobierz projekt, przeczytaj README i sprawdź kod oraz skrypt przed uruchomieniem.
-Sprawdź wymagania i pomóż mi doinstalować brakujące narzędzia z oficjalnych źródeł.
-Wykonaj instalację zgodnie z README. Włącz autostart i ukryj nazwę projektu.
-Sprawdź, czy AstraRPC działa i czy Discord przyjął aktywność.
-Na koniec powiedz mi, jak otworzyć ustawienia obok zegara.
+```powershell
+irm https://raw.githubusercontent.com/DzuulkaKulka/AstraRPC/main/get.ps1 | iex
 ```
 
-### Linux
-
-```text
-Zainstaluj i uruchom na moim Linuksie AstraRPC z repozytorium
-https://github.com/DzuulkaKulka/AstraRPC
-
-Przeczytaj README i sprawdź kod oraz install.sh przed uruchomieniem.
-Sprawdź Git, Bash, .NET SDK 10 i dostępność systemd dla mojego użytkownika.
-Pomóż mi doinstalować brakujące narzędzia z oficjalnych źródeł.
-Uruchom bash install.sh bez sudo. Włącz autostart, ukryj projekt i włącz limit 5 h.
-Jeśli nie ma systemd, użyj --no-start i zaproponuj autostart dla mojego pulpitu.
-Sprawdź działanie programu i połączenie z Discordem. Pokaż mi, jak zmienić ustawienia.
-```
-
-### macOS
-
-```text
-Zainstaluj i uruchom na moim Macu AstraRPC z repozytorium
-https://github.com/DzuulkaKulka/AstraRPC
-
-Przeczytaj README i sprawdź kod oraz install.sh przed uruchomieniem.
-Sprawdź, czy mam Git i .NET SDK 10 dla mojego procesora (Apple Silicon lub Intel).
-Pomóż mi doinstalować brakujące narzędzia z oficjalnych źródeł.
-Uruchom bash install.sh bez sudo w mojej sesji użytkownika. Ukryj nazwę projektu
-i włącz limit 5 h. Sprawdź autostart LaunchAgent i połączenie z Discordem.
-Pokaż mi, jak zmieniać ustawienia i jak zatrzymać program.
-```
-
-## Instalacja skryptem na macOS
-
-Uruchom desktopowego Discorda. Potrzebujesz Gita i .NET SDK 10 dla swojego Maca.
-W aplikacji Terminal, po zalogowaniu na swoje konto, wykonaj bez `sudo`
+### macOS · Apple Silicon or Intel
 
 ```bash
-git clone https://github.com/DzuulkaKulka/AstraRPC.git
-cd AstraRPC
-bash install.sh
+bash -c "$(curl -fsSL https://raw.githubusercontent.com/DzuulkaKulka/AstraRPC/main/get.sh)"
 ```
 
-Instalator kompiluje program, uruchamia testy i dodaje LaunchAgent, który startuje
-teraz i przy kolejnych logowaniach. Program działa w tle bez ikony w pasku menu.
-Jeśli istnieje `~/.claude/settings.json` bez `statusLine`, skrypt zapisze kopię
-i doda obsługę limitu Claude Code. Aby to pominąć, użyj `bash install.sh --skip-claude`.
+### Linux x64 · systemd user session
 
 ```bash
-launchctl print "gui/$(id -u)/io.github.dzuulkakulka.astrarpc"
+bash -c "$(curl -fsSL https://raw.githubusercontent.com/DzuulkaKulka/AstraRPC/main/get.sh)"
+```
+
+These commands run a remote script. You can inspect [get.ps1](get.ps1) or [get.sh](get.sh) first. The script downloads the matching [standalone release](https://github.com/DzuulkaKulka/AstraRPC/releases/latest), checks its SHA-256 digest, and starts the installer. Use a normal desktop session without `sudo`. Linux requires glibc and the standard system libraries used by .NET. On macOS and Linux, keep the terminal open until you save.
+
+On first install, finish the three steps in your browser. **Activity stays hidden until you save.** The app then starts at login. To update, run the same command again. Close any unsaved editor tabs first.
+
+If your system blocks a script, inspect the release and your device policy before proceeding. Downloading the archive manually also lets you run `Install.ps1` or `bash install.sh` from the extracted directory. Use `-SkipClaude` on Windows or `--skip-claude` on Unix to leave Claude Code settings untouched.
+
+## Ask an AI assistant to install it
+
+Copy this into an assistant that can run commands on your computer.
+
+```text
+Install AstraRPC from https://github.com/DzuulkaKulka/AstraRPC on this computer.
+Detect my OS and CPU. Review the installer and use the matching standalone
+release. Verify its SHA-256 checksum. Do not install an SDK or request a Discord
+token. Open Activity studio for me and keep project names private. After I save,
+check that the background app starts at login and Discord accepts the activity.
+Show me how to reopen the editor and pause sharing.
+```
+
+## Activity studio
+
+![Activity studio showing the two-line editor and a sample Discord profile](assets/activity-studio.png)
+
+| Platform | Reopen the editor |
+| --- | --- |
+| Windows | Right-click the purple star in the system tray → **Activity studio** |
+| macOS and Linux | Run `~/.local/bin/astrarpc --settings` in Terminal |
+
+The editor runs on a temporary local address. It uses sample data for the preview. Save to apply changes within about eight seconds. If the tab expires or you refresh it, reopen the editor from the app. A session closes after saving or after 30 minutes.
+
+1. **App priority** — Move apps up or down. The highest available app wins. Turn off **Use this order** for automatic selection. On Windows, **Priority override** selects an app until you choose **Use saved order** or change the order in the editor.
+2. **Activity editor** — Pick an app or the combined Codex + Claude card. Edit either line, insert fields at the cursor and preview the result. Discord controls the app title and icon. **Reset this card** restores the built-in layout.
+3. **Privacy & idle** — Toggle project names, five-hour usage, idle hiding, or pause all activity. New installations hide project names. Upgrades keep your previous choices.
+
+**Hide when idle** is off by default. Choose 1–240 minutes without keyboard or pointer input. Activity returns on the next scan after you resume. Windows and macOS use native idle timers. Linux uses GNOME Mutter over `gdbus` or `xprintidle` on X11. If your desktop does not report idle time, use **Pause all activity** instead.
+
+When both Codex and Claude Code are running, **Show Codex and Claude together** can put both lines on one Codex card. **Separate cards** sends two requests, but Discord may display only one. A successful IPC response confirms receipt by the desktop client. Your Discord privacy settings determine who can see it.
+
+## Template fields
+
+| Field | Example | Meaning |
+| --- | --- | --- |
+| `{app}` | Codex | App name |
+| `{model}` | GPT 6.3 Astra | Last reported model |
+| `{project}` | Orbit | Folder name, if sharing is enabled |
+| `{limit}` | 42% | Five-hour quota used |
+| `{remaining}` | 58% | Five-hour quota left |
+| `{reset}` | 1h 24m | Time until the reported reset |
+| `{default}` | Varies | Built-in text for this line |
+
+Example for a single card
+
+```text
+{model} · {project}
+{limit} used · Resets in {reset}
+```
+
+Example for a combined card
+
+```text
+{codex.model} · {codex.remaining} left
+{claude.model} · {claude.limit} used
+```
+
+Missing or disabled fields expand to empty text. Surrounding words you type are still public. For automatic handling of missing data, use `{default}`. A blank second line is hidden. Each line is capped at 128 UTF-8 bytes.
+
+## App support
+
+| App | Data source | Available information |
+| --- | --- | --- |
+| Codex | Local session logs | Project, model, five-hour usage and reset |
+| Claude Code | Session records, logs and [status line](https://code.claude.com/docs/en/statusline) | Project, model and usage when supplied |
+| Cursor and Antigravity | Running process, Windows window title | App name, project on Windows when the title includes it |
+| ChatGPT | Desktop process | App name |
+
+Browser tabs are not monitored. Background processes can stay alive after a window closes. On macOS, a CLI running solely as `node` may not be recognized. Automatic mode favors Codex and Claude Code, then the focused app on Windows and recent session activity.
+
+Usage comes from local reports. AstraRPC checks timestamps and file lengths and uses the latest five-hour sample from the same Codex account. If the account is unknown it uses only the selected session. The last report can lag behind the account dashboard and disappears at reset. Claude Code must supply usage through its status line. You may need to reopen the CLI. Desktop sessions may omit these values.
+
+## Local data and diagnostics
+
+AstraRPC reads local session metadata and sends rendered activity text, an application ID, process ID and start time to Discord over local IPC. It does not send chat messages, full folder paths or account credentials. Text entered manually into a template is shared as written.
+
+| Platform | Settings, status and Claude usage snapshots |
+| --- | --- |
+| Windows | `%LOCALAPPDATA%\AstraRPC` |
+| macOS | `~/Library/Application Support/AstraRPC` |
+| Linux | `$XDG_DATA_HOME/AstraRPC` or `~/.local/share/AstraRPC` |
+
+If `~/.claude/settings.json` exists without a `statusLine`, the installer backs it up and adds a local command. Existing status lines are preserved.
+
+On Windows, check the tray menu. On Linux and macOS, use the commands below.
+
+```bash
 ~/.local/bin/astrarpc --status
 ~/.local/bin/astrarpc --check
-```
-
-Na macOS AstraRPC wykrywa procesy użytkownika po nazwach plików wykonywalnych.
-Nie odczytuje kart przeglądarki ani tytułów okien. Projekt i model pobiera z sesji
-Codexa i Claude Code. Uruchomienie CLI wyłącznie jako proces `node` może nie zostać
-wykryte. Połączenie z Discordem korzysta z lokalnego gniazda w katalogu tymczasowym
-użytkownika. [Ustawienia w terminalu](#sterowanie-na-macos-i-linuksie) działają tak samo jak na Linuksie.
-
-Aktualizacja wymaga `git pull --ff-only` oraz ponownego `bash install.sh` w katalogu projektu.
-Aby zatrzymać usługę do następnego logowania, wykonaj
-
-```bash
-launchctl bootout "gui/$(id -u)/io.github.dzuulkakulka.astrarpc"
-```
-
-Aby odinstalować program, po zatrzymaniu usuń plik
-`~/Library/LaunchAgents/io.github.dzuulkakulka.astrarpc.plist`, wpis `statusLine`
-wskazujący na AstraRPC, plik `~/.local/bin/astrarpc` i katalogi
-`~/.local/lib/astrarpc` oraz `~/Library/Application Support/AstraRPC`.
-
-## Instalacja skryptem na Linuksie
-
-Potrzebujesz Gita, Basha, .NET SDK 10 i desktopowego Discorda. Do autostartu
-potrzebna jest sesja użytkownika systemd. W terminalu swojego użytkownika wykonaj
-
-```bash
-git clone https://github.com/DzuulkaKulka/AstraRPC.git
-cd AstraRPC
-bash install.sh
-```
-
-Instalator buduje program, uruchamia testy i włącza usługę `astrarpc.service`.
-Nie używaj `sudo`. Jeśli masz plik `~/.claude/settings.json` bez wpisu `statusLine`,
-skrypt zapisze kopię i doda obsługę limitu Claude Code. Możesz to pominąć przez
-`bash install.sh --skip-claude`. Bez systemd użyj `bash install.sh --no-start`,
-a następnie uruchom `~/.local/bin/astrarpc --run` w terminalu.
-
-Stan usługi na Linuksie sprawdzisz przez `systemctl --user status astrarpc`.
-
-## Sterowanie na macOS i Linuksie
-
-Domyślnie nazwy projektów są ukryte, a limit i wspólna karta włączone.
-Zmiany wchodzą w życie przy kolejnym odczycie, zwykle w ciągu 8 sekund.
-
-```bash
-~/.local/bin/astrarpc --status          # ustawienia i ostatnia odpowiedź IPC
-~/.local/bin/astrarpc --check           # podgląd bez publikacji
 ~/.local/bin/astrarpc --set project off
 ~/.local/bin/astrarpc --set limit on
 ~/.local/bin/astrarpc --set both on
 ~/.local/bin/astrarpc --set separate off
+~/.local/bin/astrarpc --set idle on
 ~/.local/bin/astrarpc --set preferred auto
 ~/.local/bin/astrarpc --set paused off
 ```
 
-Przełączniki przyjmują `on` lub `off`. Dla `preferred` wybierz `auto`, `Codex`,
-`"Claude Code"`, `Cursor`, `Antigravity` albo `ChatGPT`.
+For Linux, check `systemctl --user status astrarpc` and `journalctl --user -u astrarpc -n 20`. Without systemd, run the extracted installer with `bash install.sh --no-start` and start `~/.local/bin/astrarpc --run` manually. For macOS, check `launchctl print "gui/$(id -u)/io.github.dzuulkakulka.astrarpc"`.
 
-### Diagnostyka i odinstalowanie na Linuksie
+## Build from source
 
-Na Linuksie program
-rozpoznaje procesy bieżącego użytkownika przez `/proc`. Nie odczytuje aktywnego okna
-ani projektów z tytułów edytorów. Model i projekt pobiera z sesji Codexa i Claude Code.
-Klient ChatGPT musi mieć proces o nazwie `chatgpt`. Karty przeglądarki nie są wykrywane.
+Only source builds require the .NET 10 SDK. Clone this repository, open its root directory, then run `./Install.ps1` on Windows or `bash install.sh` on Linux and macOS. The shared Unix project lives in `linux/`. To run tests without installing, use `dotnet run --project AstraRPC.csproj -- --test` on Windows or `dotnet run --project linux/AstraRPC.Linux.csproj -- --test` on Unix. Use `--test-editor` for the local editor API test.
 
-Jeśli Discord nie przyjmuje aktywności, sprawdź `journalctl --user -u astrarpc -n 20`.
-AstraRPC szuka gniazd `discord-ipc-0` do `discord-ipc-9` w `$XDG_RUNTIME_DIR`
-i podkatalogach `app/com.discordapp.Discord` oraz `snap.discord`.
+## Uninstall
 
-Aby zaktualizować, w katalogu repozytorium wykonaj `git pull --ff-only` i ponownie
-`bash install.sh`. Aby odinstalować, wyłącz usługę przez
-`systemctl --user disable --now astrarpc`, usuń jej plik z
-`~/.config/systemd/user/` i wykonaj `systemctl --user daemon-reload`.
-Usuń wpis `statusLine` wskazujący na AstraRPC, plik `~/.local/bin/astrarpc`
-i katalogi `~/.local/lib/astrarpc` oraz `~/.local/share/AstraRPC`.
-Jeśli zmieniono `XDG_CONFIG_HOME` lub `XDG_DATA_HOME`, użyj odpowiednich ścieżek.
+- **Windows** — Disable **Start with Windows**, quit from the tray, then remove the AstraRPC folder under Local AppData.
+- **Linux** — Run `systemctl --user disable --now astrarpc`, remove `~/.config/systemd/user/astrarpc.service`, then run `systemctl --user daemon-reload`.
+- **macOS** — Run `launchctl bootout "gui/$(id -u)/io.github.dzuulkakulka.astrarpc"` and remove `~/Library/LaunchAgents/io.github.dzuulkakulka.astrarpc.plist`.
 
-## Obsługa na Windows
+On Linux and macOS, also remove `~/.local/bin/astrarpc`, `~/.local/lib/astrarpc` and the data folder above. If you use custom XDG directories, adjust the paths. On every platform, remove the Claude `statusLine` entry only if it points to AstraRPC.
 
-Kliknij prawym przyciskiem fioletową gwiazdkę obok zegara, aby zobaczyć podgląd.
-Menu zachowuje stały rozmiar przy przełączaniu aplikacji. Długie nazwy projektów
-są skracane w podglądzie niezależnie od długości tekstu na karcie Discorda.
-**Pokaż nazwę projektu** jest domyślnie wyłączone. Włączenie zapisuje wybór między uruchomieniami.
-**Pierwszeństwo** pozwala wskazać aplikację do następnego restartu.
+## Credits
 
-**Pokaż oba • Codex i Claude** łączy oba narzędzia na jednej karcie Codexa.
-Pierwszy wiersz opisuje Codexa, drugi Claude Code. Po zamknięciu jednego narzędzia
-drugie pozostaje aktywne. Ręczne nadanie pierwszeństwa innej otwartej aplikacji
-wyświetla ją samą. Opcja **Osobne karty** wysyła dwa zgłoszenia RPC.
-Discord może pokazać tylko jedno z nich, nawet gdy potwierdzi odbiór obu.
-
-**Pokaż zużycie limitu 5 h** steruje publikacją procentów niezależnie od nazw projektów.
-Domyślnie jest włączone. Brak odczytu sygnalizuje wyłącznie menu w zasobniku.
-Przełączniki widoczności i układu są zapamiętywane po restarcie.
-Możesz też wstrzymać aktywność, wyłączyć autostart lub zakończyć proces.
-
-Program co 8 sekund sprawdza procesy bieżącej sesji Windows. Domyślnie preferuje Codexa
-i Claude Code. W tej grupie decyduje aktywne okno, potem czas aktualizacji sesji.
-Po zamknięciu wszystkich wykrytych aplikacji program rozłącza IPC. Po ponownym
-uruchomieniu Discorda przywrócenie statusu może potrwać około pół minuty.
-Widoczność dla znajomych zależy od ustawień prywatności aktywności Discorda.
-
-| Aplikacja | Źródło | Dostępne pola |
-| --- | --- | --- |
-| Codex | proces codex.exe oraz lokalne sesje JSONL | folder, ostatni model, odczyt limitu 300 minut |
-| Claude Code | proces claude.exe, rejestr sesji i lokalne logi | folder, model, limit 5h z [statusLine](https://code.claude.com/docs/en/statusline) |
-| Cursor i Antigravity | okno edytora | projekt przy tytule w formacie plik - projekt - edytor |
-| ChatGPT | okno aplikacji Windows | nazwa aplikacji |
-
-Nie wykrywa kart przeglądarki. Proces pomocniczy Codexa może pozostać aktywny w tle,
-a najnowsza sesja może różnić się od otwartej karty. Użyj wtedy menu pierwszeństwa.
-Limit to ostatni odczyt narzędzia. Codex może dopisywać dane bez zmiany daty
-modyfikacji pliku. AstraRPC sprawdza też długość logu i porównuje czas odczytów
-limitu z sesji tego samego konta, w tym z zadań pomocniczych. Bez identyfikatora
-konta korzysta tylko z odczytu wybranej sesji. Wynik znika po czasie resetu.
-Gdy Codex nie zapisuje nowych danych, procent może odbiegać od panelu konta. W Claude Code
-potrzebna jest sesja przekazująca dane do statusLine. Może być konieczne ponowne
-otwarcie CLI. Sesje Desktop mogą nie uruchamiać tego mechanizmu.
-
-## Instalacja ze źródeł
-
-Potrzebne są Windows, PowerShell 7, .NET 10 SDK z Windows Desktop oraz działający
-Discord Desktop. Zamknij poprzednią instancję AstraRPC przed aktualizacją.
-
-```powershell
-./Install.ps1
-```
-
-Skrypt kompiluje program z lokalnych pakietów SDK, uruchamia testy, kopiuje pliki
-do %LOCALAPPDATA%\AstraRPC, ustawia autostart w HKCU\Software\Microsoft\Windows\CurrentVersion\Run
-i uruchamia program. Jeśli istnieje ~/.claude/settings.json bez statusLine, dodaje polecenie
-AstraRPC.exe --claude i zapisuje kopię obok oryginału. Parametr -SkipClaude pomija ten krok.
-Istniejąca konfiguracja statusLine ma pierwszeństwo.
-
-Diagnostyka po kompilacji, bez wysyłania aktywności:
-
-```powershell
-dotnet bin/local/AstraRPC.dll --test
-dotnet bin/local/AstraRPC.dll --check
-```
-
-## Dane i identyfikatory
-
-AstraRPC przetwarza fragmenty lokalnych logów sesji w pamięci. Do Discorda przekazuje
-nazwę narzędzia, dostępny model, procent, czas startu aktywności i opcjonalnie nazwę projektu.
-Nie wysyła treści rozmów ani pełnych ścieżek. W katalogu instalacji przechowuje stan połączenia,
-ustawienie widoczności oraz lokalne pliki JSON z modelem i limitem Claude według identyfikatora sesji.
-
-Publiczne identyfikatory z [discord-coding-status](https://github.com/howznguyen/discord-coding-status),
-[Cursor RPC](https://github.com/ZVatnikV/cursor-discord-rpc),
-[Antigravity RPC](https://github.com/SatriaBaktiWijaya/antigravity-discord-rpc)
-i [PreMiD](https://premid.app/library/chatgpt) są zapisane w Sessions.cs.
-Nazwy i dostępność tych aplikacji zależą od ich właścicieli.
-Program implementuje [Discord RPC](https://docs.discord.com/developers/topics/rpc) bez zewnętrznych bibliotek.
-
-Aby odinstalować na Windows, wyłącz autostart w menu, zakończ AstraRPC, usuń wpis statusLine
-wskazujący na AstraRPC z ustawień Claude, następnie usuń katalog instalacji.
-Nie przywracaj całej kopii ustawień, jeśli od czasu instalacji zmieniłeś inne opcje.
+The built-in [Discord RPC](https://docs.discord.com/developers/topics/rpc) application IDs come from [discord-coding-status](https://github.com/howznguyen/discord-coding-status), [Cursor RPC](https://github.com/ZVatnikV/cursor-discord-rpc), [Antigravity RPC](https://github.com/SatriaBaktiWijaya/antigravity-discord-rpc) and [PreMiD](https://premid.app/library/chatgpt). Their owners control the registered app names, icons and availability.
