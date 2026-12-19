@@ -1,0 +1,78 @@
+using System.IO.Pipes;
+using System.Text.Json;
+using System.Text.Json.Nodes;
+
+sealed class Discord : IDisposable
+{
+    NamedPipeClientStream? pipe;
+    string? current;
+    object? previous;
+    DateTime refresh;
+    long start;
+    public void Dispose()
+    {
+        pipe?.Dispose();
+        pipe = null;
+        current = null;
+        previous = null;
+    }
+
+    async Task Send(int op, byte[] payload, CancellationToken token)
+    {
+        var frame = new byte[8 + payload.Length];
+        BitConverter.TryWriteBytes(frame.AsSpan(), op);
+        BitConverter.TryWriteBytes(frame.AsSpan(4), payload.Length);
+        payload.CopyTo(frame, 8);
+        await pipe!.WriteAsync(frame, token);
+    }
+
+    async Task Exchange(int op, object data, string? nonce)
+    {
+        using var timeout = new CancellationTokenSource(4000);
+        var token = timeout.Token;
+        await Send(op, JsonSerializer.SerializeToUtf8Bytes(data), token);
+        var header = new byte[8];
+        while (true)
+        {
+            await pipe!.ReadExactlyAsync(header, token);
+            int kind = BitConverter.ToInt32(header);
+            int size = BitConverter.ToInt32(header, 4);
+            if (size is < 0 or > 1048576) throw new InvalidDataException();
+            var payload = new byte[size];
+            await pipe.ReadExactlyAsync(payload, token);
+            if (kind == 3) { await Send(4, payload, token); continue; }
+            if (kind == 4) continue;
+            var reply = JsonNode.Parse(payload);
+            string? evt = reply?["evt"]?.ToString();
+            if (kind != 1 || evt == "ERROR")
+                throw new InvalidDataException("Błąd Discord RPC " + (reply?["data"]?["code"] ?? reply?["code"]));
+            if (nonce == null ? evt == "READY" : reply?["nonce"]?.ToString() == nonce) return;
+        }
+    }
+
+    public async Task Update(Presence? item, bool project)
+    {
+        if (item == null) { Dispose(); return; }
+        if (current != item.App)
+        {
+            Dispose();
+            for (int i = 0; i < 10; i++)
+            {
+                pipe = new(".", "discord-ipc-" + i, PipeDirection.InOut, PipeOptions.Asynchronous,
+                    System.Security.Principal.TokenImpersonationLevel.Identification);
+                try { await pipe.ConnectAsync(100); break; }
+                catch (TimeoutException) { Dispose(); }
+            }
+            if (pipe == null) throw new IOException();
+            await Exchange(0, new { v = 1, client_id = Presence.Ids[item.App] }, null);
+            start = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+            current = item.App;
+        }
+        var activity = new { details = item.Details(project), state = item.State(), timestamps = new { start } };
+        if (activity.Equals(previous) && DateTime.UtcNow < refresh) return;
+        var nonce = Guid.NewGuid().ToString();
+        await Exchange(1, new { cmd = "SET_ACTIVITY", args = new { pid = Environment.ProcessId, activity }, nonce }, nonce);
+        previous = activity;
+        refresh = DateTime.UtcNow.AddSeconds(24);
+    }
+}
