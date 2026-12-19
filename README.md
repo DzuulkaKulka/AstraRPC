@@ -1,6 +1,9 @@
 # AstraRPC
 
-Projekt został w 100% stworzony z GPT-6.3 Astra w [Codex](https://github.com/codex).
+**Pomysł i prowadzenie projektu** · [@DzuulkaKulka](https://github.com/DzuulkaKulka)<br>
+**Współautor** · [@codex](https://github.com/codex)
+
+Projekt powstał w 100% z GPT-6.3 Astra.
 
 AstraRPC wyświetla narzędzia AI na profilu Discord przez lokalne połączenie IPC.
 Na Windows działa w zasobniku systemowym, a na Linuksie jako usługa użytkownika.
