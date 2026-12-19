@@ -5,6 +5,25 @@ Projekt został w 100% stworzony z GPT-6.3 Astra w [Codex](https://github.com/co
 Aplikacja dla Windows, która ustawia Discord Rich Presence przez lokalne połączenie IPC.
 Działa w zasobniku systemowym. Nie wymaga bota, tokenu użytkownika ani wtyczki do Discorda.
 
+## Najprostsza instalacja z pomocą AI
+
+Uruchom Discorda na Windowsie. Skopiuj cały blok poniżej i wklej go do asystenta AI,
+który może uruchamiać polecenia na Twoim komputerze, np. Codexa lub Claude Code.
+Link do projektu jest już w treści. Nie musisz samodzielnie uruchamiać skryptów.
+
+```text
+Zainstaluj i uruchom na moim komputerze z Windows aplikację AstraRPC z repozytorium
+https://github.com/DzuulkaKulka/AstraRPC
+
+Pobierz projekt, przeczytaj README i sprawdź kod oraz skrypt przed uruchomieniem.
+Sprawdź wymagania i pomóż mi doinstalować brakujące narzędzia z oficjalnych źródeł.
+Wykonaj instalację zgodnie z README. Włącz autostart i ukryj nazwę projektu.
+Sprawdź, czy AstraRPC działa i czy Discord przyjął aktywność.
+Na koniec powiedz mi, jak otworzyć ustawienia obok zegara.
+```
+
+Wolisz zrobić to samodzielnie? Przejdź do [instalacji ze źródeł](#instalacja-ze-źródeł).
+
 ## Obsługa
 
 Kliknij prawym przyciskiem fioletową gwiazdkę obok zegara, aby zobaczyć podgląd.
