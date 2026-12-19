@@ -6,6 +6,8 @@ using System.Runtime.InteropServices;
 
 record Presence(string App, DateTime Seen, string? Project = null, string? Model = null, double? Used = null, long Reset = 0)
 {
+    [System.Text.Json.Serialization.JsonIgnore]
+    public int ProcessId { get; init; } = Environment.ProcessId;
     public static readonly Dictionary<string,string> Ids = new()
     {
         ["Codex"] = "1517375602662051900", ["Claude Code"] = "1521213655092428923",
@@ -136,11 +138,11 @@ static class Sessions
             if (File.Exists(Snapshot(id)) && Parse(File.ReadAllText(Snapshot(id))) is JsonObject snap)
                 item = item with { Model = snap["Model"]?.ToString() ?? item.Model,
                     Used = snap["Used"]?.GetValue<double>(), Reset = snap["Reset"]?.GetValue<long>() ?? 0 };
-            yield return item with { Project = Path.GetFileName(cwd.TrimEnd('\\','/')) };
+            yield return item with { Project = Path.GetFileName(cwd.TrimEnd('\\','/')), ProcessId = pid };
         }
     }
 
-    public static Presence? Detect(string? preferred = null)
+    public static Presence[] Detect(string? preferred, bool both)
     {
         GetWindowThreadProcessId(GetForegroundWindow(), out int active);
         using var self = Process.GetCurrentProcess();
@@ -170,9 +172,18 @@ static class Sessions
         }
         if (codex.Count > 0) apps.Add(Codex(codex.Min()));
         if (claude.Count > 0) apps.AddRange(ClaudeSessions(claude));
-        return apps.OrderByDescending(a => a.App == preferred)
+        return SelectActivities(apps, preferred, focus, both);
+    }
+
+    public static Presence[] SelectActivities(IEnumerable<Presence> apps, string? preferred, string? focus, bool both)
+    {
+        var ranked = apps.OrderByDescending(a => a.App == preferred)
             .ThenByDescending(a => a.App is "Codex" or "Claude Code")
-            .ThenByDescending(a => a.App == focus).ThenByDescending(a => a.Seen).FirstOrDefault();
+            .ThenByDescending(a => a.App == focus).ThenByDescending(a => a.Seen)
+            .DistinctBy(a => a.App).ToArray();
+        if (both && ranked.FirstOrDefault()?.App is "Codex" or "Claude Code")
+            return ranked.Where(a => a.App is "Codex" or "Claude Code").ToArray();
+        return ranked.Take(1).ToArray();
     }
 }
 

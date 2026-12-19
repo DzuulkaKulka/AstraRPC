@@ -13,9 +13,9 @@ static class Program
         if (args.Contains("--test")) return Tests.Run();
         if (args.Contains("--check"))
         {
-            var p = Sessions.Detect();
-            Console.WriteLine(p?.Details(false) + " | " + p?.State());
-            return p == null ? 1 : 0;
+            var items = Sessions.Detect(null,File.Exists(Tray.BothFlag));
+            foreach (var p in items) Console.WriteLine(p.Details(false) + " | " + p.State());
+            return items.Length == 0 ? 1 : 0;
         }
         using var single = new Mutex(true, @"Local\AstraRPC", out bool first);
         if (!first) return 0;
@@ -28,7 +28,9 @@ static class Program
 
 sealed class Tray : ApplicationContext
 {
-    readonly Discord rpc = new();
+    public static readonly string BothFlag = Path.Combine(Sessions.Store,"show-both");
+    readonly Dictionary<string,Discord> connections = new();
+    bool both = File.Exists(BothFlag);
     readonly NotifyIcon icon = new();
     readonly ContextMenuStrip menu = new();
     readonly ToolStripMenuItem status = new("Uruchamianie…") {Enabled=false};
@@ -60,6 +62,10 @@ sealed class Tray : ApplicationContext
             priority.DropDownItems.Add(choice);
         }
         menu.Items.Add(priority);
+        Toggle("Pokaż oba • Codex i Claude Code",both,v => {
+            if (v) File.WriteAllText(BothFlag,""); else File.Delete(BothFlag);
+            both = v;
+        });
         Toggle("Pokaż nazwę projektu",show,v => {
             if (v) File.WriteAllText(flag,""); else File.Delete(flag);
             show = v;
@@ -91,23 +97,40 @@ sealed class Tray : ApplicationContext
         menu.Items.Add(item);
     }
 
+    void Disconnect(string app)
+    {
+        if (connections.Remove(app, out var rpc)) rpc.Dispose();
+    }
+
+    async Task<bool> Publish(Presence item)
+    {
+        if (!connections.TryGetValue(item.App, out var rpc))
+            connections[item.App] = rpc = new Discord();
+        try { await rpc.Update(item,show); return true; }
+        catch { Disconnect(item.App); return false; }
+    }
+
     async void Tick()
     {
         if (working) { pending = true; return; }
         working = true;
         try
         {
-            var item = paused ? null : await Task.Run(() => Sessions.Detect(preferred));
+            Presence[] items = paused ? [] : await Task.Run(() => Sessions.Detect(preferred,both));
             if (closing) return;
-            if (paused) item = null;
-            preview.Text = item == null ? "" : (item.Details(show) + "  |  " + item.State()).Replace("&","&&");
-            preview.Visible = item != null;
-            await rpc.Update(item,show);
-            status.Text = paused ? "Wstrzymano" : item == null ? "Czekam na aplikację" : "Discord • aktywność przyjęta";
+            if (paused) items = [];
+            foreach (var app in connections.Keys.Except(items.Select(i => i.App)).ToArray()) Disconnect(app);
+            preview.Text = string.Join(Environment.NewLine,items.Select(i => i.Details(show) + "  |  " + i.State())).Replace("&","&&");
+            preview.Visible = items.Length > 0;
+            var results = await Task.WhenAll(items.Select(Publish));
+            if (closing) return;
+            var count = results.Count(ok => ok);
+            status.Text = paused ? "Wstrzymano" : items.Length == 0 ? "Czekam na aplikację" :
+                $"Discord • przyjęto {count}/{items.Length}" + (count < items.Length ? " • ponawiam" : "");
         }
         catch (Exception ex)
         {
-            rpc.Dispose();
+            foreach (var app in connections.Keys.ToArray()) Disconnect(app);
             status.Text = ex is InvalidDataException ? ex.Message : "Ponawiam połączenie • " + ex.GetType().Name;
         }
         finally
@@ -129,7 +152,7 @@ sealed class Tray : ApplicationContext
     {
         closing = true;
         timer.Dispose();
-        rpc.Dispose();
+        foreach (var app in connections.Keys.ToArray()) Disconnect(app);
         icon.Dispose();
         menu.Dispose();
         base.ExitThreadCore();

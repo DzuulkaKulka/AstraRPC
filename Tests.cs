@@ -19,6 +19,14 @@ static class Tests
             File.SetLastWriteTimeUtc(path,DateTime.UtcNow.AddSeconds(-10));
             if (Sessions.ReadLog(new(path),false)?.State() != "claude-sonnet") return 2;
             if (new Presence("Cursor",default,null,"C:\\private").State() != "AstraRPC") return 3;
+            var claude = new Presence("Claude Code",DateTime.UtcNow);
+            var chat = new Presence("ChatGPT",DateTime.UtcNow);
+            Presence[] apps = [chat, item, claude with {Seen = default}, claude];
+            if (!Sessions.SelectActivities(apps,null,"Codex",true).SequenceEqual([item,claude])) return 4;
+            if (!Sessions.SelectActivities(apps,null,"Claude Code",false).SequenceEqual([claude])) return 5;
+            if (!Sessions.SelectActivities([item,chat],null,null,true).SequenceEqual([item])) return 6;
+            if (!Sessions.SelectActivities(apps,"ChatGPT",null,true).SequenceEqual([chat])) return 7;
+            if (Sessions.SelectActivities([],null,null,true).Length != 0) return 8;
             Console.WriteLine("OK");
             return 0;
         }

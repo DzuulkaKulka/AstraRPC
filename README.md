@@ -8,6 +8,12 @@ Działa w zasobniku systemowym. Nie wymaga bota, tokenu użytkownika ani wtyczki
 Kliknij prawym przyciskiem fioletową gwiazdkę obok zegara, aby zobaczyć podgląd.
 **Pokaż nazwę projektu** jest domyślnie wyłączone. Włączenie zapisuje wybór między uruchomieniami.
 **Pierwszeństwo** pozwala wskazać aplikację do następnego restartu.
+**Pokaż oba • Codex i Claude Code** zapamiętuje wybór i pozwala wysyłać dwie
+aktywności przez osobne połączenia Discord RPC. Dla każdej aplikacji wybiera jedną
+sesję. Jeśli zamkniesz jedną z nich, druga pozostaje aktywna. Ręczne nadanie
+pierwszeństwa innej otwartej aplikacji wyświetla ją samą.
+Wskaźnik „przyjęto 2/2” oznacza, że lokalny klient potwierdził oba zgłoszenia.
+Discord może pokazać tylko jedną aktywność w skróconym widoku profilu.
 Możesz też wstrzymać aktywność, wyłączyć autostart lub zakończyć proces.
 
 Program co 8 sekund sprawdza procesy bieżącej sesji Windows. Domyślnie preferuje Codexa

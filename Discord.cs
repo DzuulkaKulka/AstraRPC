@@ -6,6 +6,7 @@ sealed class Discord : IDisposable
 {
     NamedPipeClientStream? pipe;
     string? current;
+    int currentPid;
     object? previous;
     DateTime refresh;
     long start;
@@ -53,7 +54,7 @@ sealed class Discord : IDisposable
     public async Task Update(Presence? item, bool project)
     {
         if (item == null) { Dispose(); return; }
-        if (current != item.App)
+        if (current != item.App || currentPid != item.ProcessId)
         {
             Dispose();
             for (int i = 0; i < 10; i++)
@@ -67,11 +68,12 @@ sealed class Discord : IDisposable
             await Exchange(0, new { v = 1, client_id = Presence.Ids[item.App] }, null);
             start = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
             current = item.App;
+            currentPid = item.ProcessId;
         }
         var activity = new { details = item.Details(project), state = item.State(), timestamps = new { start } };
         if (activity.Equals(previous) && DateTime.UtcNow < refresh) return;
         var nonce = Guid.NewGuid().ToString();
-        await Exchange(1, new { cmd = "SET_ACTIVITY", args = new { pid = Environment.ProcessId, activity }, nonce }, nonce);
+        await Exchange(1, new { cmd = "SET_ACTIVITY", args = new { pid = currentPid, activity }, nonce }, nonce);
         previous = activity;
         refresh = DateTime.UtcNow.AddSeconds(24);
     }
