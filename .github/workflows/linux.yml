@@ -1,0 +1,19 @@
+name: Linux
+on:
+  push:
+    branches: [main, linux-support]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  integration:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Fetch the exact revision
+        run: |
+          git init .
+          git fetch --depth=1 "https://github.com/$GITHUB_REPOSITORY.git" "$GITHUB_SHA"
+          git checkout --detach FETCH_HEAD
+      - name: Build, install and test Unix socket IPC
+        run: bash linux/test.sh

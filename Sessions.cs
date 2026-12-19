@@ -32,7 +32,7 @@ record Presence(string App, DateTime Seen, string? Project = null, string? Model
     }
 }
 
-static class Sessions
+static partial class Sessions
 {
     static readonly string Home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
     static readonly string Claude = Path.Combine(Home, ".claude");
@@ -123,7 +123,7 @@ static class Sessions
             }
         }
         return Save(new(codex ? "Codex" : "Claude Code", seen == default ? file.LastWriteTimeUtc : seen,
-            Path.GetFileName(cwd?.TrimEnd('\\','/')), model, used, reset) { Account = account, LimitTime = limitTime });
+            Path.GetFileName(cwd?.Replace('\\','/').TrimEnd('/')), model, used, reset) { Account = account, LimitTime = limitTime });
     }
 
     static Presence Codex(DateTime start)
@@ -188,6 +188,7 @@ static class Sessions
 
     public static Presence[] Detect(string? preferred, bool both)
     {
+#if WINDOWS
         GetWindowThreadProcessId(GetForegroundWindow(), out int active);
         using var self = Process.GetCurrentProcess();
         var sessionId = self.SessionId;
@@ -217,6 +218,9 @@ static class Sessions
         if (codex.Count > 0) apps.Add(Codex(codex.Min()));
         if (claude.Count > 0) apps.AddRange(ClaudeSessions(claude));
         return SelectActivities(apps, preferred, focus, both);
+#else
+        return DetectLinux(preferred,both);
+#endif
     }
 
     public static Presence[] SelectActivities(IEnumerable<Presence> apps, string? preferred, string? focus, bool both)

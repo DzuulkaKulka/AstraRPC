@@ -59,6 +59,7 @@ static class Tests
             if (Card.Format([astra],false,false,false).Single().State != null) return 14;
             var combined = Card.Format([astra,claude with {Model="claude-sonnet-5-5"}],false,true,false).Single();
             if (combined.Details != "GPT 6.3 Astra · zużyto 63% limitu 5 h" || combined.State != "Claude Sonnet 5.5") return 15;
+#if WINDOWS
             using var menu = new ContextMenuStrip();
             var summary = new MenuSummary();
             summary.AddTo(menu);
@@ -81,6 +82,7 @@ static class Tests
                 if (!limit && captions.Contains('%')) return 19;
             }
             Console.WriteLine($"Menu test: {size}, row: {menu.Items[0].Height}");
+#endif
             Console.WriteLine("OK");
             return 0;
         }

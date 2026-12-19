@@ -1,10 +1,11 @@
 using System.IO.Pipes;
+using System.Net.Sockets;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 
 sealed class Discord : IDisposable
 {
-    NamedPipeClientStream? pipe;
+    Stream? pipe;
     string? current;
     int currentPid;
     object? previous;
@@ -61,11 +62,13 @@ sealed class Discord : IDisposable
         if (current != item.App || currentPid != item.ProcessId)
         {
             Dispose();
-            for (int i = 0; i < 10; i++)
+            if (OperatingSystem.IsLinux()) pipe = await ConnectLinux();
+            else for (int i = 0; i < 10; i++)
             {
-                pipe = new(".", "discord-ipc-" + i, PipeDirection.InOut, PipeOptions.Asynchronous,
+                var client = new NamedPipeClientStream(".", "discord-ipc-" + i, PipeDirection.InOut, PipeOptions.Asynchronous,
                     System.Security.Principal.TokenImpersonationLevel.Identification);
-                try { await pipe.ConnectAsync(100); break; }
+                pipe = client;
+                try { await client.ConnectAsync(100); break; }
                 catch (TimeoutException) { Dispose(); }
             }
             if (pipe == null) throw new IOException();
@@ -80,5 +83,27 @@ sealed class Discord : IDisposable
         await Exchange(1, new { cmd = "SET_ACTIVITY", args = new { pid = currentPid, activity }, nonce }, nonce);
         previous = activity;
         refresh = DateTime.UtcNow.AddSeconds(24);
+    }
+
+    static async Task<Stream> ConnectLinux()
+    {
+        var root = Environment.GetEnvironmentVariable("XDG_RUNTIME_DIR");
+        if (string.IsNullOrEmpty(root)) throw new IOException("Brak XDG_RUNTIME_DIR");
+        using var timeout = new CancellationTokenSource(2500);
+        foreach (var dir in new[] { root, Path.Combine(root,"app/com.discordapp.Discord"), Path.Combine(root,"snap.discord") })
+        for (int i=0; i<10; i++)
+        {
+            var path = Path.Combine(dir,$"discord-ipc-{i}");
+            if (!File.Exists(path)) continue;
+            var socket = new Socket(AddressFamily.Unix,SocketType.Stream,ProtocolType.Unspecified);
+            try
+            {
+                await socket.ConnectAsync(new UnixDomainSocketEndPoint(path),timeout.Token);
+                return new NetworkStream(socket,ownsSocket:true);
+            }
+            catch (SocketException) { socket.Dispose(); }
+            catch { socket.Dispose(); throw; }
+        }
+        throw new IOException("Nie znaleziono gniazda Discord IPC");
     }
 }
