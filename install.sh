@@ -8,17 +8,17 @@ for arg in "$@"; do
     case "$arg" in
         --no-start) start=no ;;
         --skip-claude) claude=no ;;
-        *) echo "Użycie: bash install.sh [--skip-claude] [--no-start]" >&2; exit 2 ;;
+        *) echo "Usage: bash install.sh [--skip-claude] [--no-start]" >&2; exit 2 ;;
     esac
 done
 os=$(uname -s)
-[[ ($os == Linux || $os == Darwin) && $EUID -ne 0 ]] || { echo "Uruchom na Linuksie lub macOS bez sudo." >&2; exit 1; }
-command -v dotnet >/dev/null && dotnet --list-sdks | grep '^10\.' >/dev/null || {
-    echo 'Potrzebny jest .NET SDK 10. Sprawdź dotnet --list-sdks.' >&2; exit 1;
+[[ ($os == Linux || $os == Darwin) && $EUID -ne 0 ]] || { echo "Run on Linux or macOS without sudo." >&2; exit 1; }
+[[ -x runtime/astrarpc ]] || (command -v dotnet >/dev/null && dotnet --list-sdks | grep '^10\.' >/dev/null) || {
+    echo 'Source builds require .NET SDK 10. Use the prebuilt release for an installation without an SDK.' >&2; exit 1;
 }
 if [[ $start == yes && $os == Linux ]]; then
     systemctl --user show-environment >/dev/null || {
-        echo 'Brak sesji systemd użytkownika. Możesz użyć --no-start.' >&2; exit 1;
+        echo 'No systemd user session. Use --no-start for manual startup.' >&2; exit 1;
     }
 fi
 target="$HOME/.local/lib/astrarpc"
@@ -29,19 +29,26 @@ if [[ $os == Darwin ]]; then
     label=io.github.dzuulkakulka.astrarpc
     domain="gui/$(id -u)"
     if [[ $start == yes ]]; then
-        launchctl print "$domain" >/dev/null || { echo 'Uruchom w sesji graficznej lub z --no-start.' >&2; exit 1; }
+        launchctl print "$domain" >/dev/null || { echo 'Run from a desktop session or use --no-start.' >&2; exit 1; }
     fi
 fi
 build=$(mktemp -d)
 trap 'rm -rf -- "$build"' EXIT
-dotnet publish linux/AstraRPC.Linux.csproj -c Release --no-self-contained -p:UseAppHost=false -o "$build"
-dotnet "$build/astrarpc.dll" --test
 mkdir -p "$target" "$(dirname "$launcher")" "$units"
-for file in astrarpc.dll astrarpc.deps.json astrarpc.runtimeconfig.json; do
-    install -m 600 "$build/$file" "$target/$file.new"
-    mv -f "$target/$file.new" "$target/$file"
-done
-printf '#!/usr/bin/env bash\numask 077\nexec %q "$HOME/.local/lib/astrarpc/astrarpc.dll" "$@"\n' "$(type -P dotnet)" > "$build/launcher"
+if [[ -x runtime/astrarpc ]]; then
+    runtime=$(mktemp -d "$target/runtime.XXXXXXXX")
+    cp -R runtime/. "$runtime/"
+    "$runtime/astrarpc" --test
+    printf '#!/bin/bash\numask 077\nexec %q "$@"\n' "$runtime/astrarpc" > "$build/launcher"
+else
+    dotnet publish linux/AstraRPC.Linux.csproj -c Release --no-self-contained -p:UseAppHost=false -o "$build"
+    dotnet "$build/astrarpc.dll" --test
+    for file in astrarpc.dll astrarpc.deps.json astrarpc.runtimeconfig.json; do
+        install -m 600 "$build/$file" "$target/$file.new"
+        mv -f "$target/$file.new" "$target/$file"
+    done
+    printf '#!/bin/bash\numask 077\nexec %q "$HOME/.local/lib/astrarpc/astrarpc.dll" "$@"\n' "$(type -P dotnet)" > "$build/launcher"
+fi
 install -m 700 "$build/launcher" "$launcher"
 if [[ $os == Darwin ]]; then
     plist="$build/$label.plist"
@@ -61,6 +68,9 @@ else
     install -m 600 linux/astrarpc.service "$units/astrarpc.service"
 fi
 if [[ $claude == yes ]]; then "$launcher" --configure-claude; fi
+if [[ $start == yes ]]; then
+    "$launcher" --prepare-setup
+fi
 if [[ $start == yes && $os == Darwin ]]; then
     if launchctl print "$domain/$label" >/dev/null 2>&1; then
         launchctl bootout "$domain/$label"
@@ -74,6 +84,7 @@ elif [[ $start == yes ]]; then
     systemctl --user restart astrarpc.service
     systemctl --user is-active astrarpc.service
 else
-    echo "Uruchom ręcznie: ~/.local/bin/astrarpc --run"
+    echo "Start manually: ~/.local/bin/astrarpc --run"
 fi
-echo "Ustawienia i stan: ~/.local/bin/astrarpc --status"
+echo "Open Activity studio again with ~/.local/bin/astrarpc --settings"
+if [[ $start == yes ]]; then "$launcher" --settings; fi

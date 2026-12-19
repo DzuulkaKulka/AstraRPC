@@ -1,0 +1,73 @@
+name: Standalone builds
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Draft release tag (vX.Y.Z)
+        required: true
+        type: string
+permissions:
+  contents: write
+env:
+  TAG: ${{ inputs.version }}
+  GH_REPO: ${{ github.repository }}
+jobs:
+  draft:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Create a draft for this revision
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          [[ $TAG =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || exit 1
+          if gh release view "$TAG" --json isDraft,targetCommitish > release.json; then
+            jq -e --arg sha "$GITHUB_SHA" '.isDraft and .targetCommitish == $sha' release.json
+          else
+            gh release create "$TAG" --draft --target "$GITHUB_SHA" --title "AstraRPC $TAG" --notes "Standalone desktop builds with Activity studio, custom priority, templates and optional idle hiding."
+          fi
+  package:
+    needs: draft
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {os: windows-2025, rid: win-x64}
+          - {os: ubuntu-24.04, rid: linux-x64}
+          - {os: macos-15, rid: osx-arm64}
+          - {os: macos-15-intel, rid: osx-x64}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    env:
+      RID: ${{ matrix.rid }}
+    steps:
+      - name: Fetch the exact revision
+        shell: bash
+        run: |
+          git init .
+          git fetch --depth=1 "https://github.com/$GITHUB_REPOSITORY.git" "$GITHUB_SHA"
+          git checkout --detach FETCH_HEAD
+      - name: Publish and test Windows
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          dotnet publish AstraRPC.csproj -c Release -r $env:RID --self-contained true -p:PublishSingleFile=true -p:EnableCompressionInSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:RestoreSources=https://api.nuget.org/v3/index.json -o runtime
+          if ($LASTEXITCODE) {throw 'Publish failed'}
+          foreach ($arg in '--test','--test-editor') {
+            $p=Start-Process -FilePath runtime/AstraRPC.exe -ArgumentList $arg -WindowStyle Hidden -Wait -PassThru
+            if ($p.ExitCode) {throw "Test failed $arg $($p.ExitCode)"}
+          }
+          Compress-Archive -Path runtime/AstraRPC.exe,Install.ps1 -DestinationPath "AstraRPC-$env:RID.zip"
+      - name: Publish and test Unix
+        if: runner.os != 'Windows'
+        shell: bash
+        run: |
+          dotnet publish linux/AstraRPC.Linux.csproj -c Release -r "$RID" --self-contained true -p:RestoreSources=https://api.nuget.org/v3/index.json -o runtime
+          bash linux/test.sh
+          tar -czf "AstraRPC-$RID.tar.gz" runtime install.sh linux/astrarpc.service
+      - name: Upload to draft
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release upload "$TAG" AstraRPC-"$RID".* --clobber

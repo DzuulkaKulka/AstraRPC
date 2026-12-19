@@ -27,7 +27,7 @@ record Presence(string App, DateTime Seen, string? Project = null, string? Model
     public string State(bool showLimit = true)
     {
         var model = Model != null && Regex.IsMatch(Model, @"\A[a-zA-Z0-9][a-zA-Z0-9._ +()-]{1,70}\z") ? Model : null;
-        var limit = showLimit && HasLimit ? $"Wykorzystano {Used:0.#}% limitu 5 h" : null;
+        var limit = showLimit && HasLimit ? $"{Used:0.#}% of 5h limit used" : null;
         return string.Join(" · ", new[]{model,limit}.Where(x => x != null));
     }
 }
@@ -189,7 +189,7 @@ static partial class Sessions
         }
     }
 
-    public static Presence[] Detect(string? preferred, bool both)
+    public static Presence[] Detect(string? preferred, bool both, string[]? order = null)
     {
 #if WINDOWS
         GetWindowThreadProcessId(GetForegroundWindow(), out int active);
@@ -220,15 +220,16 @@ static partial class Sessions
         }
         if (codex.Count > 0) apps.Add(Codex(codex.Min()));
         if (claude.Count > 0) apps.AddRange(ClaudeSessions(claude));
-        return SelectActivities(apps, preferred, focus, both);
+        return SelectActivities(apps, preferred, focus, both, order);
 #else
-        return DetectUnix(preferred,both);
+        return DetectUnix(preferred,both,order);
 #endif
     }
 
-    public static Presence[] SelectActivities(IEnumerable<Presence> apps, string? preferred, string? focus, bool both)
+    public static Presence[] SelectActivities(IEnumerable<Presence> apps, string? preferred, string? focus, bool both, string[]? order = null)
     {
         var ranked = apps.OrderByDescending(a => a.App == preferred)
+            .ThenBy(a => order == null ? 0 : Array.IndexOf(order,a.App))
             .ThenByDescending(a => a.App is "Codex" or "Claude Code")
             .ThenByDescending(a => a.App == focus).ThenByDescending(a => a.Seen)
             .DistinctBy(a => a.App).ToArray();

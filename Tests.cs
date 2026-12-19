@@ -52,18 +52,30 @@ static class Tests
                 if (text.Contains("Demo") != project || text.Contains("Hidden") != project) return 10;
                 if (text.Contains("42%") != limit || text.Contains("12%") != limit) return 11;
             }
-            if (Card.Format([new("Codex",default,"AstraRPC")],false,true,false).Single().Details != "W użyciu") return 12;
+            if (Card.Format([new("Codex",default,"AstraRPC")],false,true,false).Single().Details != "Active") return 12;
             var astra = item with {Model="gpt-6.3-astra", Used=63};
             var single = Card.Format([astra],false,true,false).Single();
-            if (single.Details != "GPT 6.3 Astra" || single.State != "Wykorzystano 63% limitu 5 h") return 13;
+            if (single.Details != "GPT 6.3 Astra" || single.State != "63% of 5h limit used") return 13;
             if (Card.Format([astra],false,false,false).Single().State != null) return 14;
             var combined = Card.Format([astra,claude with {Model="claude-sonnet-5-5"}],false,true,false).Single();
-            if (combined.Details != "GPT 6.3 Astra · zużyto 63% limitu 5 h" || combined.State != "Claude Sonnet 5.5") return 15;
+            if (combined.Details != "GPT 6.3 Astra · 63% of 5h limit used" || combined.State != "Claude Sonnet 5.5") return 15;
+            var custom = new Settings(Templates:new() { ["Codex"]=new("{model} · {project}","{limit} used · {remaining} left") });
+            var sample = custom.Render([astra]).Single();
+            if (sample.Details!="GPT 6.3 Astra" || sample.State!="63% used · 37% left") return 24;
+            var hidden = (custom with {Limit=false}).Render([astra]).Single();
+            if (hidden.State!.Contains('%') || hidden.Details.Contains("Demo")) return 25;
+            if ((custom with {Project=true}).Render([astra]).Single().Details!="GPT 6.3 Astra · Demo") return 26;
+            if (IdleMonitor.Hide(custom,800) || IdleMonitor.Hide(custom with {Idle=true},599)
+                || !IdleMonitor.Hide(custom with {Idle=true},600)) return 27;
+            if (Sessions.SelectActivities(apps,null,"Codex",true,["ChatGPT","Claude Code","Codex"]).Single()!=chat) return 28;
+            if (Settings.Parse(System.Text.Json.JsonSerializer.Serialize(custom)).Render([astra]).Single()!=sample) return 29;
+            var pair = new Settings(Templates:new() { ["Combined"]=new("{codex.model}","{claude.model} · {claude.limit}") });
+            if (pair.Render([astra,second]).Single().State!="Sonnet · 12%") return 30;
 #if WINDOWS
             using var menu = new ContextMenuStrip();
             var summary = new MenuSummary();
             summary.AddTo(menu);
-            menu.Items.Add("Pokaż oba • Codex i Claude");
+            menu.Items.Add("Show Codex and Claude");
             menu.PerformLayout();
             var size = menu.GetPreferredSize(Size.Empty);
             var heights = menu.Items.Cast<ToolStripItem>().Select(row => row.Height).ToArray();
@@ -72,7 +84,7 @@ static class Tests
             foreach (var limit in new[]{true,false})
             foreach (var showProject in new[]{true,false})
             {
-                summary.Status.Caption = selection.Length == 2 ? "Discord • wspólna karta" : "Discord • przyjęto 1/1";
+                summary.Status.Caption = selection.Length == 2 ? "Discord • shared card" : "Discord • accepted 1/1";
                 summary.Update(selection,showProject,limit);
                 menu.PerformLayout();
                 if (menu.GetPreferredSize(Size.Empty) != size) return 16;

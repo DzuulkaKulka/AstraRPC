@@ -5,6 +5,12 @@ static class Program
     [STAThread]
     static int Main(string[] args)
     {
+        Directory.CreateDirectory(Sessions.Store);
+        if (args is ["--settings"] or ["--setup"] or ["--test-editor"])
+        {
+            try { return Setup.Run(args[0]=="--setup",args[0]=="--test-editor").GetAwaiter().GetResult(); }
+            catch (Exception ex) { if (args[0]!="--test-editor") MessageBox.Show(ex.Message,"AstraRPC"); return 1; }
+        }
         if (args.Contains("--claude"))
         {
             try { Console.OutputEncoding = System.Text.Encoding.UTF8; Sessions.StatusLine(); return 0; }
@@ -13,8 +19,9 @@ static class Program
         if (args.Contains("--test")) return Tests.Run();
         if (args.Contains("--check"))
         {
-            var items = Sessions.Detect(null,File.Exists(Tray.BothFlag));
-            foreach (var card in Card.Format(items,false,!File.Exists(Tray.HideLimit),File.Exists(Tray.Separate)))
+            var settings = Settings.Read() with { Project=false };
+            var items = settings.Detect();
+            foreach (var card in settings.Render(items))
                 Console.WriteLine(card.Details + (card.State == null ? "" : " | " + card.State));
             return items.Length == 0 ? 1 : 0;
         }
@@ -29,65 +36,50 @@ static class Program
 
 sealed class Tray : ApplicationContext
 {
-    public static readonly string BothFlag = Path.Combine(Sessions.Store,"show-both");
-    public static readonly string HideLimit = Path.Combine(Sessions.Store,"hide-limit");
-    public static readonly string Separate = Path.Combine(Sessions.Store,"separate-cards");
-    bool limit = !File.Exists(HideLimit), separate = File.Exists(Separate);
     readonly Dictionary<string,Discord> connections = new();
-    bool both = File.Exists(BothFlag);
     readonly NotifyIcon icon = new();
     readonly ContextMenuStrip menu = new();
     readonly MenuSummary summary = new();
     readonly System.Windows.Forms.Timer timer = new() {Interval=8000};
-    readonly string flag = Path.Combine(Sessions.Store,"show-project");
     const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
-    bool paused, show, working, closing, pending;
-    string? preferred;
+    bool working, closing, pending;
     string? lastStatus;
 
     public Tray()
     {
         Directory.CreateDirectory(Sessions.Store);
-        show = File.Exists(flag);
+        if (!File.Exists(Settings.FileName)) Settings.Read().Save();
         menu.Items.Add(new ToolStripMenuItem("AstraRPC") {Font = new Font(menu.Font,FontStyle.Bold)});
         summary.AddTo(menu);
         menu.Items.Add(new ToolStripSeparator());
-        var priority = new ToolStripMenuItem("Pierwszeństwo");
-        foreach (var name in new[] {"Automatycznie"}.Concat(Presence.Ids.Keys))
+        menu.Items.Add("Activity studio…",null,(_,_) => {
+            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(Application.ExecutablePath,"--settings") {UseShellExecute=false});
+        });
+        var priority = new ToolStripMenuItem("Priority override");
+        foreach (var name in new[] {"Use saved order"}.Concat(Presence.Ids.Keys))
         {
-            var choice = new ToolStripMenuItem(name) {Checked = name == "Automatycznie"};
+            var choice = new ToolStripMenuItem(name);
             choice.Click += (_,_) => {
-                preferred = Presence.Ids.ContainsKey(name) ? name : null;
-                foreach (ToolStripMenuItem option in priority.DropDownItems) option.Checked = option == choice;
+                (Settings.Read() with { Preferred = Presence.Ids.ContainsKey(name) ? name : null }).Save();
                 Tick();
             };
+            menu.Opening += (_,_) => choice.Checked = (Settings.Read().Preferred ?? "Use saved order") == name;
             priority.DropDownItems.Add(choice);
         }
         menu.Items.Add(priority);
-        Toggle("Pokaż oba • Codex i Claude",both,v => {
-            if (v) File.WriteAllText(BothFlag,""); else File.Delete(BothFlag);
-            both = v;
-        });
-        Toggle("Osobne karty",separate,v => {
-            if (v) File.WriteAllText(Separate,""); else File.Delete(Separate);
-            separate = v;
-        });
-        Toggle("Pokaż zużycie limitu 5 h",limit,v => {
-            if (v) File.Delete(HideLimit); else File.WriteAllText(HideLimit,"");
-            limit = v;
-        });
-        Toggle("Pokaż nazwę projektu",show,v => {
-            if (v) File.WriteAllText(flag,""); else File.Delete(flag);
-            show = v;
-        });
-        Toggle("Wstrzymaj aktywność",false,v => paused = v);
+        Option("Show Codex and Claude",s => s.Both,(s,v) => s with {Both=v});
+        Option("Separate cards",s => s.Separate,(s,v) => s with {Separate=v});
+        Option("Show 5-hour usage",s => s.Limit,(s,v) => s with {Limit=v});
+        Option("Show project name",s => s.Project,(s,v) => s with {Project=v});
+        Option("Hide when idle",s => s.Idle,(s,v) => s with {Idle=v});
+        Option("Pause activity",s => s.Paused,(s,v) => s with {Paused=v});
         using var run = Registry.CurrentUser.OpenSubKey(RunKey);
-        Toggle("Uruchamiaj z Windows",run?.GetValue("AstraRPC") != null,v => {
+        Toggle("Start with Windows",run?.GetValue("AstraRPC") != null,v => {
             using var key = Registry.CurrentUser.CreateSubKey(RunKey);
             if (v) key.SetValue("AstraRPC", "\"" + Application.ExecutablePath + "\"");
             else key.DeleteValue("AstraRPC",false);
         });
-        menu.Items.Add("Zakończ",null,(_,_) => ExitThread());
+        menu.Items.Add("Quit",null,(_,_) => ExitThread());
         icon.Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath) ?? SystemIcons.Application;
         icon.ContextMenuStrip = menu;
         icon.Text = "AstraRPC";
@@ -97,12 +89,19 @@ sealed class Tray : ApplicationContext
         Tick();
     }
 
+    void Option(string text,Func<Settings,bool> value,Func<Settings,bool,Settings> update)
+    {
+        Toggle(text,value(Settings.Read()),v => update(Settings.Read(),v).Save());
+        var item = (ToolStripMenuItem)menu.Items[menu.Items.Count-1];
+        menu.Opening += (_,_) => item.Checked = value(Settings.Read());
+    }
+
     void Toggle(string text,bool initial,Action<bool> apply)
     {
         var item = new ToolStripMenuItem(text) {Checked = initial,CheckOnClick=true};
         item.Click += (_,_) => {
             try { apply(item.Checked); Tick(); }
-            catch { item.Checked = !item.Checked; summary.Status.Caption = "Nie udało się zapisać ustawienia"; }
+            catch { item.Checked = !item.Checked; summary.Status.Caption = "Could not save setting"; }
         };
         menu.Items.Add(item);
     }
@@ -126,23 +125,25 @@ sealed class Tray : ApplicationContext
         working = true;
         try
         {
-            Presence[] items = paused ? [] : await Task.Run(() => Sessions.Detect(preferred,both));
-            if (closing) return;
-            if (paused) items = [];
-            var cards = Card.Format(items,show,limit,separate);
+            var settings = Settings.Read();
+            bool setup = File.Exists(Settings.Pending);
+            bool idle = IdleMonitor.Hidden(settings);
+            Presence[] items = setup || settings.Paused || idle ? [] : await Task.Run(settings.Detect);
+            if (closing || pending) return;
+            var cards = settings.Render(items);
             foreach (var app in connections.Keys.Except(cards.Select(i => i.App)).ToArray()) Disconnect(app);
-            summary.Update(items,show,limit);
+            summary.Update(items,settings.Project,settings.Limit);
             var results = await Task.WhenAll(cards.Select(Publish));
             if (closing) return;
             var count = results.Count(ok => ok);
-            summary.Status.Caption = paused ? "Wstrzymano" : items.Length == 0 ? "Czekam na aplikację" :
-                count != cards.Length ? $"Discord • przyjęto {count}/{cards.Length} • ponawiam" :
-                cards.Length < items.Length ? "Discord • wspólna karta" : $"Discord • przyjęto {count}/{cards.Length}";
+            summary.Status.Caption = setup ? "Finish setup" : settings.Paused ? "Paused" : idle ? "Hidden while idle" : items.Length == 0 ? "Waiting for an app" :
+                count != cards.Length ? $"Discord • accepted {count}/{cards.Length} • retrying" :
+                cards.Length < items.Length ? "Discord • shared card" : $"Discord • accepted {count}/{cards.Length}";
         }
         catch (Exception ex)
         {
             foreach (var app in connections.Keys.ToArray()) Disconnect(app);
-            summary.Status.Caption = ex is InvalidDataException ? ex.Message : "Ponawiam połączenie • " + ex.GetType().Name;
+            summary.Status.Caption = ex is InvalidDataException ? ex.Message : "Reconnecting • " + ex.GetType().Name;
         }
         finally
         {

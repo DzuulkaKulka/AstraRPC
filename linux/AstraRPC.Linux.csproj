@@ -10,5 +10,8 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="../Card.cs;../Sessions.cs;../Discord.cs;../Tests.cs" />
+    <Compile Include="../Settings.cs;../IdleMonitor.cs;../Setup.cs" />
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <EmbeddedResource Include="../Setup.html" LogicalName="Setup.html" />
   </ItemGroup>
 </Project>

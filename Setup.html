@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AstraRPC · Activity studio</title>
+<link rel="icon" href="data:,">
+<style>
+*{box-sizing:border-box} :root{color-scheme:dark;--muted:#aaaabd;--line:#343341;--violet:#b6a1ff;--mint:#78e1be}
+body{margin:0;background:radial-gradient(ellipse at 70% 0%,#201937,transparent 58%),#0e0e15;color:#f6f5ff;font:15px/1.5 "Segoe UI",system-ui,sans-serif;min-height:100vh}
+main{width:min(1040px,93%);margin:auto;padding:30px 0} header,.row,footer,nav,.logo,.switch,.activity,.heading{display:flex;align-items:center;gap:12px}
+header,footer,.switch,.heading{justify-content:space-between}
+.logo{font-size:21px;font-weight:700;letter-spacing:-.7px;gap:8px}.star{color:#c6a9ff;font-size:34px;line-height:1}
+small,p,.muted{color:var(--muted);font-size:14px}small{font-size:13px}p{margin:5px 0 20px}
+h1,h2,h3{letter-spacing:-.04em;margin:0}h1{font-size:clamp(28px,4vw,40px);margin-top:30px}h2{font-size:22px;margin-bottom:4px}h3{font-size:17px}
+nav{border-bottom:1px solid var(--line);margin:8px 0 22px;gap:24px}
+button,input,select{font:inherit;color:inherit}button,select{cursor:pointer}
+button{border:1px solid transparent;border-radius:9px;padding:9px 16px;background:#302f3c;font-weight:550;transition:background .16s}
+button:hover{background:#414052}button:disabled{opacity:.35;cursor:default}
+button:focus-visible,select:focus,input:focus{outline:2px solid var(--violet);outline-offset:2px}
+nav button{padding:12px 0;border-radius:0;color:var(--muted);background:none;border-bottom:2px solid transparent}
+nav button:hover{background:none;color:white}nav button.active{border-color:var(--violet);color:#e1d7ff}
+.grid{display:grid;grid-template-columns:1.26fr 1fr;gap:22px;align-items:start}
+section,aside{background:#1b1b25;border:1px solid var(--line);border-radius:18px;padding:24px;min-width:0}
+section{min-height:390px}aside{background:#171720;position:sticky;top:14px}
+label,th{font-size:13px;font-weight:600}input[type=text],select,input[type=number]{background:#101018;border:1px solid #40404e;border-radius:8px;padding:10px 12px;width:100%;margin:6px 0 14px}
+input[type=text]{font-family:ui-monospace,Consolas,monospace;font-size:14px}input[type=number]{width:85px;margin:0}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 14px}.chips button{font:13px ui-monospace,monospace;color:#d4c7ff;background:#2c273e;padding:6px 9px;border:1px solid #453c60}.chips button:hover{background:#493968}
+.ghost{padding:4px;background:none;color:var(--violet);font-size:13px}.ghost:hover{background:none;color:white}
+table{width:100%;border-collapse:collapse;text-align:left}td,th{padding:8px 4px;border-bottom:1px solid var(--line)}th{color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.08em}td:first-child{width:38px;color:var(--muted);font-variant-numeric:tabular-nums}td:last-child,th:last-child{text-align:right}td button{padding:2px 10px;margin-left:5px;font-size:17px}
+.switch{border-top:1px solid var(--line);padding:14px 0;font-size:15px}.switch small{display:block;font-weight:400;margin-top:3px}
+input[type=checkbox]{appearance:none;flex:none;width:40px;height:23px;border-radius:20px;background:#4f4e60;padding:3px;cursor:pointer;margin:0}
+input[type=checkbox]:checked{background:#9472fb}input[type=checkbox]:before{display:block;content:"";width:17px;height:17px;border-radius:50%;background:white;transition:transform .15s}input[type=checkbox]:checked:before{transform:translateX(17px)}
+.tag{font-size:11px;font-weight:700;letter-spacing:.09em;color:var(--mint);text-transform:uppercase}.dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--mint);margin-right:6px}
+.profile{overflow:hidden;margin:17px 0;background:#202024;border-radius:14px;border:1px solid #39383f}
+.sky{height:78px;background:radial-gradient(ellipse at 80% 180%,#bea9ff,transparent 65%),linear-gradient(125deg,#2c2552,#6d52bf);position:relative;overflow:hidden}
+.sky:after{content:'';position:absolute;inset:10px -12%;border:1px solid #e6deff70;transform:rotate(-12deg);border-radius:100%}
+.sky span{position:absolute;right:20%;top:5px;color:#dfd7ff;font-size:36px}
+.identity{padding:0 16px;display:flex;align-items:center;gap:12px;font-weight:700}
+.avatar{margin-top:-22px;position:relative;display:grid;place-items:center;width:60px;height:60px;border-radius:50%;border:5px solid #202024;background:#16132f;font-size:35px;color:#c5b2ff}
+.avatar:after{content:'';position:absolute;border:3px solid #202024;width:12px;height:12px;border-radius:50%;background:#32ba78;right:-3px;bottom:-2px}
+.playing{margin:14px;padding:14px;background:#2b2b30;border-radius:11px;font-size:14px}.playing b{font-size:13px}.activity{margin-top:10px;overflow-wrap:anywhere;line-height:1.45}
+.appicon{flex:none;width:58px;height:58px;display:grid;place-items:center;border-radius:14px;background:linear-gradient(140deg,#9e96ff,#554ce7);font:700 23px monospace;color:white}
+.activity div:last-child{min-width:0}.activity strong{font-size:16px}.timer{color:#79d99c;font:13px monospace;margin-top:6px}
+footer{padding:20px 0}.primary{background:#bda9ff;color:#1b1333;font-weight:700;min-width:140px}.primary:hover{background:#d4c4ff}
+#error{color:#ffb4bc;margin:0;max-width:480px}#success{margin:48px auto;text-align:center;min-height:auto;max-width:530px;padding:50px 20px}
+[hidden]{display:none!important}@media(max-width:780px){.grid{grid-template-columns:1fr}section{min-height:0}nav{gap:16px}nav button{font-size:13px}section,aside{padding:17px}footer{flex-wrap:wrap}footer .row{margin-left:auto}aside{position:static}}
+</style>
+</head>
+<body><main>
+<header><div class="logo"><span class="star">✦</span>AstraRPC</div><small>Local settings · Only on this device</small></header>
+<div id="studio" hidden>
+<h1 id="title">Activity studio</h1><p id="subtitle">Choose what appears on your Discord profile.</p>
+<nav><button>App priority</button><button>Activity editor</button><button>Privacy &amp; idle</button></nav>
+<div class="grid"><div>
+<section id="rank">
+<h2>App priority</h2><p>The highest available app wins. Move a row to change the order.</p>
+<table><thead><tr><th>#</th><th>Application</th><th>Move</th></tr></thead><tbody id="rows"></tbody></table>
+<label class="switch">Use this order<input type="checkbox" id="custom"></label>
+<small id="rankInfo">Automatic mode favors Codex and Claude Code, then the active or most recent app.</small>
+<label class="switch">Show Codex and Claude together<input type="checkbox" id="Both"></label>
+<label class="switch" id="separate">Use separate Discord cards<input type="checkbox" id="Separate"></label>
+<small id="override"></small>
+</section>
+<section hidden>
+<div class="heading"><h2>Activity editor</h2><button class="ghost" id="reset">Reset this card</button></div>
+<p>Choose a card, then insert a placeholder at the cursor.</p>
+<label>Card<select id="app"></select></label>
+<label>First line<input id="Details" type="text" maxlength="256" spellcheck="false"></label>
+<label>Second line<input id="State" type="text" maxlength="256" spellcheck="false" placeholder="Leave blank to hide this line"></label>
+<div class="heading"><label>Insert a field</label><select style="width:auto;padding:4px;margin:0" id="source"><option value="codex.">Codex</option><option value="claude.">Claude Code</option></select></div>
+<div class="chips" id="tokens"></div>
+<small>Use {default} for the built-in line. Missing or private fields stay empty. Custom text is always public. Each line is limited to 128 UTF-8 bytes.</small>
+</section>
+<section hidden>
+<h2>Privacy &amp; idle</h2><p>These controls apply to all cards, including custom ones.</p>
+<label class="switch"><span>Show project name<small>Only the folder name is shared.</small></span><input id="Project" type="checkbox"></label>
+<label class="switch"><span>Show 5-hour usage<small>Includes remaining quota and reset time.</small></span><input type="checkbox" id="Limit"></label>
+<label class="switch"><span>Hide when idle<small id="idleHelp">Restore your activity when you return.</small></span><input type="checkbox" id="Idle"></label>
+<label class="switch" id="duration">Minutes without input<input type="number" min="1" max="240" id="Minutes"></label>
+<label class="switch"><span>Pause all activity<small>Keep your settings and hide every card.</small></span><input type="checkbox" id="Paused"></label>
+</section>
+</div>
+<aside>
+<div class="heading"><h3>Discord preview</h3><span class="tag"><i class="dot"></i>Sample data</span></div>
+<div class="profile"><div class="sky"><span>✦</span></div><div class="identity"><div class="avatar">✦</div>Your profile</div>
+<div class="playing"><b>Playing</b><div class="activity"><div class="appicon" id="symbol">&gt;_</div><div><strong id="name"></strong><div id="line1"></div><div id="line2"></div><div class="timer">◷  12:48</div></div></div></div></div>
+<small id="hint"></small>
+</aside></div>
+<footer><p id="error" role="alert"></p><div class="row"><button id="back">Back</button><button class="primary" id="save">Save changes</button></div></footer>
+</div>
+<section id="success" hidden><span class="star">✦</span><h2>Settings saved</h2><p>Your changes will take effect within 8 seconds. You can close this tab.</p></section>
+<p id="loading">Connecting to AstraRPC…</p>
+</main>
+<script>
+const $=id=>document.getElementById(id), key=location.hash.slice(1);
+history.replaceState(null,'',location.pathname);
+let s,apps,first,step=0,field=$('Details'),seq=0,order,valid=true;
+const tabs=[...document.querySelectorAll('nav button')], pages=[...document.querySelectorAll('.grid section')];
+async function api(path,body){
+ const res=await fetch('/'+path,{method:body?'POST':'GET',headers:{'X-Astra-Key':key,'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined});
+ if(!res.ok)throw Error(res.status===409?'Settings changed elsewhere. Reopen Activity studio.':res.status===400?'Check your placeholders and idle minutes (1–240).':'Reopen Activity studio to reconnect.');
+ return path==='save'?null:res.json();
+}
+function tab(i){
+ step=i;tabs.forEach((b,j)=>{b.classList.toggle('active',i===j);pages[j].hidden=i!==j});
+ $('save').textContent=first?(i<2?'Next →':'Finish setup'):'Save changes';$('back').hidden=i===0;
+ if(i!==1){$('app').value=selected();loadCard()}
+ preview()
+}
+function selected(){let top=s.Preferred||s.Order?.[0]||'Codex';return s.Both&&!s.Separate&&['Codex','Claude Code'].includes(top)?'Combined':top}
+function rank(){
+ $('rows').replaceChildren();
+ order.forEach((app,i)=>{
+ const r=$('rows').insertRow();r.insertCell().textContent='0'+(i+1);r.insertCell().textContent=app;
+ const c=r.insertCell();
+ for(const d of [-1,1]){let b=document.createElement('button');b.textContent=d<0?'↑':'↓';b.ariaLabel='Move '+app+(d<0?' up':' down');b.disabled=!order[i+d];
+ b.onclick=()=>{[order[i],order[i+d]]=[order[i+d],order[i]];$('custom').checked=true;applyOrder()};c.append(b)}
+ });
+ $('custom').checked=!!s.Order;
+ $('rankInfo').textContent=s.Order?'The first running app in this list takes priority.':'Automatic mode favors Codex and Claude Code, then the active or most recent app.';
+ $('override').textContent=s.Preferred?'Current override: '+s.Preferred+'. Change the order to clear it.':'';
+}
+function applyOrder(){s.Order=$('custom').checked?[...order]:null;s.Preferred=null;rank();tab(0)}
+function tokens(){
+ $('tokens').replaceChildren();const both=$('app').value==='Combined';$('source').hidden=!both;
+ for(const t of ['app','model','project','limit','remaining','reset','default']){
+ const b=document.createElement('button');b.textContent='{'+(both&&t!=='default'?$('source').value:'')+t+'}';
+ b.onclick=()=>{if(field.value==='{default}')field.select();field.setRangeText(b.textContent,field.selectionStart,field.selectionEnd,'end');field.focus();edit()};$('tokens').append(b)
+ }}
+function loadCard(){
+ const tpl=s.Templates[$('app').value]||{Details:'{default}',State:'{default}'};
+ $('Details').value=tpl.Details;$('State').value=tpl.State;tokens()
+}
+function edit(){s.Templates[$('app').value]={Details:$('Details').value,State:$('State').value};preview()}
+async function preview(){
+ const id=++seq;valid=false;
+ $('duration').hidden=!s.Idle;$('separate').hidden=!s.Both;
+ try{
+ const c=await api('preview/'+encodeURIComponent($('app').value),s);if(id!==seq)return;
+ $('name').textContent=c.App;$('line1').textContent=c.Details;$('line2').textContent=c.State||'';
+ $('symbol').textContent=({'Claude Code':'✳',Codex:'>_',ChatGPT:'◎',Antigravity:'△',Cursor:'◩'})[c.App];
+ $('symbol').style.background=({'Claude Code':'#ce7654',Cursor:'#121218',ChatGPT:'#18977d'})[c.App]||'';
+ $('hint').textContent=s.Paused?'Paused. This card will stay hidden.':($('app').value==='Combined'&&(!s.Both||s.Separate))?'This template is used when both apps share a card.':'Sample values only. Discord controls the app icon and title. Nothing is published until you save.';
+ valid=true;$('error').textContent='';
+ }catch(e){if(id===seq)$('error').textContent=e.message}
+}
+async function start(){
+ const data=await api('config');s=data.settings;apps=data.apps;first=data.first;s.Templates??={};order=[...(s.Order||apps)];
+ if(first){$('title').textContent='Set up AstraRPC';$('subtitle').textContent='Choose your apps, design your activity, and set your privacy.'}
+ if(!data.idleAvailable){$('Idle').disabled=!s.Idle;$('idleHelp').textContent='Idle detection is unavailable on this desktop.'}
+ for(const name of [...apps,'Combined'])$('app').add(new Option(name==='Combined'?'Codex + Claude Code':name,name));
+ for(const k of ['Project','Both','Separate','Paused','Idle','Limit']){
+ $(k).checked=s[k];$(k).onchange=()=>{s[k]=$(k).checked;if(step!==1&&step!==2)tab(step);else preview()}}
+ $('Minutes').value=s.Minutes;$('Minutes').oninput=()=>{s.Minutes=Number($('Minutes').value);preview()};
+ tabs.forEach((b,i)=>b.onclick=()=>tab(i));$('custom').onchange=applyOrder;
+ $('source').onchange=tokens;$('app').onchange=()=>{loadCard();preview()};
+ for(const k of ['Details','State']){$(k).onfocus=()=>field=$(k);$(k).oninput=edit}
+ $('reset').onclick=()=>{delete s.Templates[$('app').value];loadCard();preview()};
+ $('back').onclick=()=>tab(step-1);
+ $('save').onclick=async()=>{
+ if(first&&step<2){tab(step+1);return}
+ if(!valid){await preview();if(!valid)return}
+ $('save').disabled=true;
+ try{await api('save',s);$('studio').hidden=true;$('success').hidden=false}
+ catch(e){$('error').textContent=e.message;$('save').disabled=false}
+ };
+ $('studio').hidden=false;$('loading').hidden=true;rank();tab(first?0:1);if(!first){$('app').value=selected();loadCard();preview()}
+}
+start().catch(e=>$('loading').textContent=e.message)
+</script></body></html>

@@ -1,18 +1,10 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
 
-record Settings(bool Project = false, bool Limit = true, bool Both = true, bool Separate = false,
-    bool Paused = false, string? Preferred = null);
-
 static class Program
 {
-    static readonly string Config = Path.Combine(Sessions.Store,"settings.json");
     static readonly string Status = Path.Combine(Sessions.Store,"status.txt");
     static readonly JsonSerializerOptions Json = new() { WriteIndented = true };
-
-    static Settings Read() => File.Exists(Config)
-        ? JsonSerializer.Deserialize<Settings>(File.ReadAllText(Config)) ?? throw new JsonException()
-        : new Settings();
 
     static void Write(string path, object data)
     {
@@ -23,10 +15,11 @@ static class Program
 
     static void Set(string key,string value)
     {
-        var settings = Read();
-        bool Flag() => value switch { "on" => true, "off" => false, _ => throw new ArgumentException("Użyj on lub off") };
-        Write(Config,key switch
+        var settings = Settings.Read();
+        bool Flag() => value switch { "on" => true, "off" => false, _ => throw new ArgumentException("Use on or off") };
+        Settings next = key switch
         {
+            "idle" => settings with { Idle = Flag() },
             "project" => settings with { Project = Flag() },
             "limit" => settings with { Limit = Flag() },
             "both" => settings with { Both = Flag() },
@@ -34,8 +27,9 @@ static class Program
             "paused" => settings with { Paused = Flag() },
             "preferred" when value == "auto" || Presence.Ids.ContainsKey(value)
                 => settings with { Preferred = value == "auto" ? null : value },
-            _ => throw new ArgumentException("Nieznane ustawienie lub aplikacja")
-        });
+            _ => throw new ArgumentException("Unknown setting or app")
+        };
+        next.Save();
     }
 
     static void ClaudeHook()
@@ -48,13 +42,13 @@ static class Program
             ["command"]="\"$HOME/.local/bin/astrarpc\" --claude" };
         File.Copy(path,path + ".astrarpc-" + DateTime.UtcNow.Ticks + ".bak");
         Write(path,settings);
-        Console.WriteLine("Dodano statusLine Claude Code i zapisano kopię ustawień.");
+        Console.WriteLine("Added the Claude Code status line and backed up your settings.");
     }
 
     static Card[] Cards()
     {
-        var s = Read();
-        return s.Paused ? [] : Card.Format(Sessions.Detect(s.Preferred,s.Both),s.Project,s.Limit,s.Separate);
+        var s = Settings.Read();
+        return s.Paused || File.Exists(Settings.Pending) || IdleMonitor.Hidden(s) ? [] : s.Render(s.Detect());
     }
 
     static async Task Run()
@@ -80,12 +74,12 @@ static class Program
                     catch (Exception e) when (e is IOException or OperationCanceledException or System.Net.Sockets.SocketException or InvalidDataException)
                     { client.Dispose(); }
                 }
-                message = cards.Length == 0 ? "Brak aktywności" : $"Discord • przyjęto {accepted}/{cards.Length}";
+                message = cards.Length == 0 ? "No activity" : $"Discord • accepted {accepted}/{cards.Length}";
             }
             catch (Exception e)
             {
                 foreach (var client in clients.Values) client.Dispose();
-                message = "Ponawiam odczyt • " + e.GetType().Name;
+                message = "Retrying • " + e.GetType().Name;
             }
             if (message != last)
             {
@@ -100,17 +94,23 @@ static class Program
     static async Task<int> Main(string[] args)
     {
         if (args is ["--test"]) return Tests.Run();
+        if (args is ["--test-editor"]) return await Setup.Run(test:true);
         if (!OperatingSystem.IsLinux() && !OperatingSystem.IsMacOS()) return 1;
         Directory.CreateDirectory(Sessions.Store);
         try
         {
             switch (args)
             {
+                case ["--settings"]: return await Setup.Run();
+                case ["--prepare-setup"]:
+                    if (!File.Exists(Settings.FileName)) File.WriteAllText(Settings.Pending,"");
+                    break;
+                case ["--setup"]: return await Setup.Run(first:true);
                 case ["--claude"]: Sessions.StatusLine(); break;
                 case ["--configure-claude"]: ClaudeHook(); break;
                 case ["--set",var key,var value]: Set(key,value); break;
                 case ["--status"]:
-                    Console.WriteLine(JsonSerializer.Serialize(Read(),Json));
+                    Console.WriteLine(JsonSerializer.Serialize(Settings.Read(),Json));
                     if (File.Exists(Status)) Console.Write(File.ReadAllText(Status));
                     break;
                 case ["--check"]:
@@ -119,7 +119,7 @@ static class Program
                     return cards.Length == 0 ? 1 : 0;
                 case ["--run"]: await Run(); break;
                 default:
-                    Console.WriteLine("astrarpc --status | --check | --set project|limit|both|separate|paused on|off | --set preferred auto|Codex|'Claude Code'|Cursor|Antigravity|ChatGPT");
+                    Console.WriteLine("astrarpc --settings | --status | --check | --set idle|project|limit|both|separate|paused on|off | --set preferred auto|Codex|'Claude Code'|Cursor|Antigravity|ChatGPT");
                     return args.Length == 0 || args is ["--help"] ? 0 : 2;
             }
             return 0;

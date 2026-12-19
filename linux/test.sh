@@ -9,6 +9,7 @@ mkdir -p "$HOME/.claude" "$XDG_RUNTIME_DIR" "$CODEX_HOME/sessions"
 echo '{}' > "$HOME/.claude/settings.json"
 bash install.sh --no-start
 app="$HOME/.local/bin/astrarpc"
+"$app" --test-editor
 grep -q statusLine "$HOME/.claude/settings.json"
 "$app" --set project off
 "$app" --set both on

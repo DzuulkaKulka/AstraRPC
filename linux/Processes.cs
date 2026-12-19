@@ -28,7 +28,7 @@ static partial class Sessions
         {
             ArgumentList = { "-U", geteuid().ToString(), "-o", "pid=,comm=" },
             UseShellExecute = false, RedirectStandardOutput = true
-        }) ?? throw new IOException("Nie uruchomiono ps");
+        }) ?? throw new IOException("Could not start ps");
         var result = new Dictionary<int,string>();
         while (ps.StandardOutput.ReadLine() is {} line)
         {
@@ -39,14 +39,14 @@ static partial class Sessions
             result[pid] = name.ToLowerInvariant();
         }
         ps.WaitForExit();
-        if (ps.ExitCode != 0) throw new IOException("Nie odczytano procesów");
+        if (ps.ExitCode != 0) throw new IOException("Could not list processes");
         return result;
     }
 
-    static Presence[] DetectUnix(string? preferred, bool both)
+    static Presence[] DetectUnix(string? preferred, bool both, string[]? order)
     {
         var mac = OperatingSystem.IsMacOS() ? MacProcesses() : null;
-        var uid = mac == null ? Uid(Environment.ProcessId) ?? throw new IOException("Brak UID") : null;
+        var uid = mac == null ? Uid(Environment.ProcessId) ?? throw new IOException("Missing user ID") : null;
         var apps = new List<Presence>();
         var claude = new HashSet<int>();
         var codex = new List<DateTime>();
@@ -75,6 +75,6 @@ static partial class Sessions
             if (sessions.Length == 0) apps.Add(new("Claude Code",DateTime.UnixEpoch));
             else apps.AddRange(sessions);
         }
-        return SelectActivities(apps,preferred,null,both);
+        return SelectActivities(apps,preferred,null,both,order);
     }
 }

@@ -47,7 +47,7 @@ sealed class Discord : IDisposable
             var reply = JsonNode.Parse(payload);
             string? evt = reply?["evt"]?.ToString();
             if (kind != 1 || evt == "ERROR")
-                throw new InvalidDataException("Błąd Discord RPC " + (reply?["data"]?["code"] ?? reply?["code"]));
+                throw new InvalidDataException("Discord RPC error " + (reply?["data"]?["code"] ?? reply?["code"]));
             if (nonce == null ? evt == "READY" : reply?["nonce"]?.ToString() == nonce) return;
         }
     }
@@ -118,6 +118,6 @@ sealed class Discord : IDisposable
             catch (SocketException) { socket.Dispose(); }
             catch { socket.Dispose(); throw; }
         }
-        throw new IOException("Nie znaleziono gniazda Discord IPC");
+        throw new IOException("Discord IPC socket not found");
     }
 }

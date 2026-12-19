@@ -34,7 +34,7 @@ sealed class SummaryRow : ToolStripMenuItem
 
 sealed class MenuSummary
 {
-    public readonly SummaryRow Status = new() { Caption = "Uruchamianie…" };
+    public readonly SummaryRow Status = new() { Caption = "Starting…" };
     readonly SummaryRow first = new(), second = new();
 
     public void AddTo(ContextMenuStrip menu)
@@ -50,10 +50,10 @@ sealed class MenuSummary
             return model.Length == 0 ? p.App : model;
         }
         string Usage(Presence p) => !showLimit || p.App is not ("Codex" or "Claude Code")
-            ? "" : p.HasLimit ? $"Zużyto {p.Used:0.#}% limitu 5 h" : "Limit 5 h • brak danych";
+            ? "" : p.HasLimit ? $"{p.Used:0.#}% of 5h limit used" : "5h limit • unavailable";
         string Compact(Presence p)
         {
-            var usage = !showLimit ? "" : p.HasLimit ? $" · zużyto {p.Used:0.#}%" : " · brak danych";
+            var usage = !showLimit ? "" : p.HasLimit ? $" · {p.Used:0.#}% used" : " · unavailable";
             return Title(p) + usage + p.Details(showProject)[p.App.Length..];
         }
         if (items.Length == 2)
@@ -66,11 +66,11 @@ sealed class MenuSummary
             var p = items[0];
             var project = p.Details(showProject)[p.App.Length..];
             first.Caption = Title(p) + project;
-            second.Caption = Usage(p) is {Length: > 0} usage ? usage : "Aktywność • " + p.App;
+            second.Caption = Usage(p) is {Length: > 0} usage ? usage : "Activity • " + p.App;
         }
         else
         {
-            first.Caption = "Brak aktywności";
+            first.Caption = "No activity";
             second.Caption = "";
         }
     }
