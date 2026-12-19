@@ -37,9 +37,7 @@ sealed class Tray : ApplicationContext
     bool both = File.Exists(BothFlag);
     readonly NotifyIcon icon = new();
     readonly ContextMenuStrip menu = new();
-    readonly ToolStripMenuItem status = new("Uruchamianie…") {Enabled=false};
-    readonly ToolStripMenuItem preview = new() {Enabled=false};
-    readonly ToolStripMenuItem missing = new() {Enabled=false, Visible=false};
+    readonly MenuSummary summary = new();
     readonly System.Windows.Forms.Timer timer = new() {Interval=8000};
     readonly string flag = Path.Combine(Sessions.Store,"show-project");
     const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
@@ -52,9 +50,7 @@ sealed class Tray : ApplicationContext
         Directory.CreateDirectory(Sessions.Store);
         show = File.Exists(flag);
         menu.Items.Add(new ToolStripMenuItem("AstraRPC") {Font = new Font(menu.Font,FontStyle.Bold)});
-        menu.Items.Add(status);
-        menu.Items.Add(preview);
-        menu.Items.Add(missing);
+        summary.AddTo(menu);
         menu.Items.Add(new ToolStripSeparator());
         var priority = new ToolStripMenuItem("Pierwszeństwo");
         foreach (var name in new[] {"Automatycznie"}.Concat(Presence.Ids.Keys))
@@ -68,15 +64,15 @@ sealed class Tray : ApplicationContext
             priority.DropDownItems.Add(choice);
         }
         menu.Items.Add(priority);
-        Toggle("Pokaż oba • Codex i Claude Code",both,v => {
+        Toggle("Pokaż oba • Codex i Claude",both,v => {
             if (v) File.WriteAllText(BothFlag,""); else File.Delete(BothFlag);
             both = v;
         });
-        Toggle("Osobne karty zamiast wspólnej",separate,v => {
+        Toggle("Osobne karty",separate,v => {
             if (v) File.WriteAllText(Separate,""); else File.Delete(Separate);
             separate = v;
         });
-        Toggle("Pokaż zużycie limitu 5h",limit,v => {
+        Toggle("Pokaż zużycie limitu 5 h",limit,v => {
             if (v) File.Delete(HideLimit); else File.WriteAllText(HideLimit,"");
             limit = v;
         });
@@ -106,7 +102,7 @@ sealed class Tray : ApplicationContext
         var item = new ToolStripMenuItem(text) {Checked = initial,CheckOnClick=true};
         item.Click += (_,_) => {
             try { apply(item.Checked); Tick(); }
-            catch { item.Checked = !item.Checked; status.Text = "Nie udało się zapisać ustawienia"; }
+            catch { item.Checked = !item.Checked; summary.Status.Caption = "Nie udało się zapisać ustawienia"; }
         };
         menu.Items.Add(item);
     }
@@ -135,29 +131,25 @@ sealed class Tray : ApplicationContext
             if (paused) items = [];
             var cards = Card.Format(items,show,limit,separate);
             foreach (var app in connections.Keys.Except(cards.Select(i => i.App)).ToArray()) Disconnect(app);
-            preview.Text = string.Join(Environment.NewLine,cards.Select(i => i.Details + (i.State == null ? "" : Environment.NewLine + i.State))).Replace("&","&&");
-            preview.Visible = items.Length > 0;
-            var unavailable = items.Where(i => (i.App is "Codex" or "Claude Code") && !i.HasLimit).Select(i => i.App).ToArray();
-            missing.Text = "Brak danych o limicie 5h • " + string.Join(", ",unavailable);
-            missing.Visible = limit && unavailable.Length > 0;
+            summary.Update(items,show,limit);
             var results = await Task.WhenAll(cards.Select(Publish));
             if (closing) return;
             var count = results.Count(ok => ok);
-            status.Text = paused ? "Wstrzymano" : items.Length == 0 ? "Czekam na aplikację" :
+            summary.Status.Caption = paused ? "Wstrzymano" : items.Length == 0 ? "Czekam na aplikację" :
                 count != cards.Length ? $"Discord • przyjęto {count}/{cards.Length} • ponawiam" :
-                cards.Length < items.Length ? "Discord • przyjęto wspólną kartę" : $"Discord • przyjęto {count}/{cards.Length}";
+                cards.Length < items.Length ? "Discord • wspólna karta" : $"Discord • przyjęto {count}/{cards.Length}";
         }
         catch (Exception ex)
         {
             foreach (var app in connections.Keys.ToArray()) Disconnect(app);
-            status.Text = ex is InvalidDataException ? ex.Message : "Ponawiam połączenie • " + ex.GetType().Name;
+            summary.Status.Caption = ex is InvalidDataException ? ex.Message : "Ponawiam połączenie • " + ex.GetType().Name;
         }
         finally
         {
             working = false;
-            if (!closing && lastStatus != status.Text)
+            if (!closing && lastStatus != summary.Status.Caption)
             {
-                lastStatus = status.Text;
+                lastStatus = summary.Status.Caption;
                 var tip = "AstraRPC • " + lastStatus;
                 icon.Text = tip[..Math.Min(63,tip.Length)];
                 try { File.WriteAllText(Path.Combine(Sessions.Store,"status.txt"),lastStatus); }

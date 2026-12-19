@@ -3,7 +3,7 @@ using System.Text.RegularExpressions;
 
 record Card(string App, int ProcessId, string Details, string? State)
 {
-    static string ModelName(Presence p)
+    internal static string ModelName(Presence p)
     {
         var model = p.State(false);
         model = Regex.Replace(model, @"^gpt-(\d+(?:\.\d+)?)-astra$", "GPT $1 Astra");

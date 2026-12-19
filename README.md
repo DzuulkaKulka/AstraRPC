@@ -11,13 +11,13 @@ Kliknij prawym przyciskiem fioletową gwiazdkę obok zegara, aby zobaczyć podgl
 **Pokaż nazwę projektu** jest domyślnie wyłączone. Włączenie zapisuje wybór między uruchomieniami.
 **Pierwszeństwo** pozwala wskazać aplikację do następnego restartu.
 
-**Pokaż oba • Codex i Claude Code** łączy oba narzędzia na jednej karcie Codexa.
+**Pokaż oba • Codex i Claude** łączy oba narzędzia na jednej karcie Codexa.
 Pierwszy wiersz opisuje Codexa, drugi Claude Code. Po zamknięciu jednego narzędzia
 drugie pozostaje aktywne. Ręczne nadanie pierwszeństwa innej otwartej aplikacji
-wyświetla ją samą. **Osobne karty zamiast wspólnej** wysyła dwa zgłoszenia RPC.
+wyświetla ją samą. Opcja **Osobne karty** wysyła dwa zgłoszenia RPC.
 Discord może pokazać tylko jedno z nich, nawet gdy potwierdzi odbiór obu.
 
-**Pokaż zużycie limitu 5h** steruje publikacją procentów niezależnie od nazw projektów.
+**Pokaż zużycie limitu 5 h** steruje publikacją procentów niezależnie od nazw projektów.
 Domyślnie jest włączone. Brak odczytu sygnalizuje wyłącznie menu w zasobniku.
 Przełączniki widoczności i układu są zapamiętywane po restarcie.
 Możesz też wstrzymać aktywność, wyłączyć autostart lub zakończyć proces.

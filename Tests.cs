@@ -45,6 +45,22 @@ static class Tests
             if (Card.Format([astra],false,false,false).Single().State != null) return 14;
             var combined = Card.Format([astra,claude with {Model="claude-sonnet-5-5"}],false,true,false).Single();
             if (combined.Details != "GPT 6.3 Astra · zużyto 63% limitu 5 h" || combined.State != "Claude Sonnet 5.5") return 15;
+            using var menu = new ContextMenuStrip();
+            var summary = new MenuSummary();
+            summary.AddTo(menu);
+            menu.Items.Add("Pokaż oba • Codex i Claude");
+            menu.PerformLayout();
+            var size = menu.GetPreferredSize(Size.Empty);
+            var longProject = second with { Project = new string('W',100), Model="claude-sonnet-5-5" };
+            foreach (var selection in new Presence[][] { [astra], [longProject], [astra,longProject], [longProject,astra], [] })
+            foreach (var limit in new[]{true,false})
+            {
+                summary.Status.Caption = selection.Length == 2 ? "Discord • wspólna karta" : "Discord • przyjęto 1/1";
+                summary.Update(selection,true,limit);
+                menu.PerformLayout();
+                if (menu.GetPreferredSize(Size.Empty) != size) return 16;
+            }
+            Console.WriteLine($"Menu test: {size}, row: {menu.Items[0].Height}");
             Console.WriteLine("OK");
             return 0;
         }
