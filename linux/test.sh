@@ -25,6 +25,25 @@ if [[ $(uname -s) == Darwin ]]; then
     plutil -lint "$plist"
     [[ $(plutil -extract ProgramArguments.0 raw "$plist") == "$app" ]]
     [[ $(plutil -extract ProgramArguments.1 raw "$plist") == --run ]]
+    if [[ ${GITHUB_ACTIONS:-} == true ]]; then
+        domain="gui/$(id -u)"
+        if ! launchctl print "$domain" >/dev/null 2>&1; then domain="user/$(id -u)"; fi
+        label="io.github.dzuulkakulka.astrarpc.test.$$"
+        probe="$temp/$label.plist"
+        cp "$plist" "$probe"
+        plutil -replace Label -string "$label" "$probe"
+        plutil -insert EnvironmentVariables.HOME -string "$HOME" "$probe"
+        plutil -insert EnvironmentVariables.CODEX_HOME -string "$CODEX_HOME" "$probe"
+        launchctl bootstrap "$domain" "$probe"
+        trap 'launchctl bootout "$domain/$label" || true; rm -rf -- "$temp"' EXIT
+        status="$HOME/Library/Application Support/AstraRPC/status.txt"
+        for i in {1..20}; do [[ -s "$status" ]] && break; sleep 1; done
+        launchctl print "$domain/$label" | grep "state = running"
+        test -s "$status"
+        launchctl bootout "$domain/$label"
+        trap 'rm -rf -- "$temp"' EXIT
+        echo "LaunchAgent OK ($domain)"
+    fi
     export TMPDIR="$XDG_RUNTIME_DIR/"
     unset XDG_RUNTIME_DIR
 else

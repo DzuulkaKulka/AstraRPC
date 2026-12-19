@@ -6,10 +6,10 @@
 Projekt powstał w 100% z GPT-6.3 Astra.
 
 AstraRPC wyświetla narzędzia AI na profilu Discord przez lokalne połączenie IPC.
-Na Windows działa w zasobniku systemowym, a na Linuksie jako usługa użytkownika.
+Na Windows działa w zasobniku systemowym. Na macOS i Linuksie działa w tle jako usługa użytkownika.
 Nie wymaga bota, tokenu użytkownika ani wtyczki do Discorda.
 
-[Linux — prompt i skrypt](#linux) · [Windows — skrypt](#instalacja-ze-źródeł)
+[macOS — prompt i skrypt](#macos) · [Linux — prompt i skrypt](#linux) · [Windows — skrypt](#instalacja-ze-źródeł)
 
 ## Najprostsza instalacja z pomocą AI
 
@@ -44,6 +44,60 @@ Jeśli nie ma systemd, użyj --no-start i zaproponuj autostart dla mojego pulpit
 Sprawdź działanie programu i połączenie z Discordem. Pokaż mi, jak zmienić ustawienia.
 ```
 
+### macOS
+
+```text
+Zainstaluj i uruchom na moim Macu AstraRPC z repozytorium
+https://github.com/DzuulkaKulka/AstraRPC
+
+Przeczytaj README i sprawdź kod oraz install.sh przed uruchomieniem.
+Sprawdź, czy mam Git i .NET SDK 10 dla mojego procesora (Apple Silicon lub Intel).
+Pomóż mi doinstalować brakujące narzędzia z oficjalnych źródeł.
+Uruchom bash install.sh bez sudo w mojej sesji użytkownika. Ukryj nazwę projektu
+i włącz limit 5 h. Sprawdź autostart LaunchAgent i połączenie z Discordem.
+Pokaż mi, jak zmieniać ustawienia i jak zatrzymać program.
+```
+
+## Instalacja skryptem na macOS
+
+Uruchom desktopowego Discorda. Potrzebujesz Gita i .NET SDK 10 dla swojego Maca.
+W aplikacji Terminal, po zalogowaniu na swoje konto, wykonaj bez `sudo`
+
+```bash
+git clone https://github.com/DzuulkaKulka/AstraRPC.git
+cd AstraRPC
+bash install.sh
+```
+
+Instalator kompiluje program, uruchamia testy i dodaje LaunchAgent, który startuje
+teraz i przy kolejnych logowaniach. Program działa w tle bez ikony w pasku menu.
+Jeśli istnieje `~/.claude/settings.json` bez `statusLine`, skrypt zapisze kopię
+i doda obsługę limitu Claude Code. Aby to pominąć, użyj `bash install.sh --skip-claude`.
+
+```bash
+launchctl print "gui/$(id -u)/io.github.dzuulkakulka.astrarpc"
+~/.local/bin/astrarpc --status
+~/.local/bin/astrarpc --check
+```
+
+Na macOS AstraRPC wykrywa procesy użytkownika po nazwach plików wykonywalnych.
+Nie odczytuje kart przeglądarki ani tytułów okien. Projekt i model pobiera z sesji
+Codexa i Claude Code. Uruchomienie CLI wyłącznie jako proces `node` może nie zostać
+wykryte. Połączenie z Discordem korzysta z lokalnego gniazda w katalogu tymczasowym
+użytkownika. [Ustawienia w terminalu](#sterowanie-na-macos-i-linuksie) działają tak samo jak na Linuksie.
+
+Aktualizacja wymaga `git pull --ff-only` oraz ponownego `bash install.sh` w katalogu projektu.
+Aby zatrzymać usługę do następnego logowania, wykonaj
+
+```bash
+launchctl bootout "gui/$(id -u)/io.github.dzuulkakulka.astrarpc"
+```
+
+Aby odinstalować program, po zatrzymaniu usuń plik
+`~/Library/LaunchAgents/io.github.dzuulkakulka.astrarpc.plist`, wpis `statusLine`
+wskazujący na AstraRPC, plik `~/.local/bin/astrarpc` i katalogi
+`~/.local/lib/astrarpc` oraz `~/Library/Application Support/AstraRPC`.
+
 ## Instalacja skryptem na Linuksie
 
 Potrzebujesz Gita, Basha, .NET SDK 10 i desktopowego Discorda. Do autostartu
@@ -61,13 +115,14 @@ skrypt zapisze kopię i doda obsługę limitu Claude Code. Możesz to pominąć 
 `bash install.sh --skip-claude`. Bez systemd użyj `bash install.sh --no-start`,
 a następnie uruchom `~/.local/bin/astrarpc --run` w terminalu.
 
-### Sterowanie na Linuksie
+Stan usługi na Linuksie sprawdzisz przez `systemctl --user status astrarpc`.
+
+## Sterowanie na macOS i Linuksie
 
 Domyślnie nazwy projektów są ukryte, a limit i wspólna karta włączone.
 Zmiany wchodzą w życie przy kolejnym odczycie, zwykle w ciągu 8 sekund.
 
 ```bash
-systemctl --user status astrarpc
 ~/.local/bin/astrarpc --status          # ustawienia i ostatnia odpowiedź IPC
 ~/.local/bin/astrarpc --check           # podgląd bez publikacji
 ~/.local/bin/astrarpc --set project off
@@ -79,7 +134,11 @@ systemctl --user status astrarpc
 ```
 
 Przełączniki przyjmują `on` lub `off`. Dla `preferred` wybierz `auto`, `Codex`,
-`"Claude Code"`, `Cursor`, `Antigravity` albo `ChatGPT`. Na Linuksie program
+`"Claude Code"`, `Cursor`, `Antigravity` albo `ChatGPT`.
+
+### Diagnostyka i odinstalowanie na Linuksie
+
+Na Linuksie program
 rozpoznaje procesy bieżącego użytkownika przez `/proc`. Nie odczytuje aktywnego okna
 ani projektów z tytułów edytorów. Model i projekt pobiera z sesji Codexa i Claude Code.
 Klient ChatGPT musi mieć proces o nazwie `chatgpt`. Karty przeglądarki nie są wykrywane.
