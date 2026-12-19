@@ -34,7 +34,7 @@ bash -c "$(curl -fsSL https://raw.githubusercontent.com/DzuulkaKulka/AstraRPC/ma
 
 These commands run a remote script. You can inspect [get.ps1](get.ps1) or [get.sh](get.sh) first. The script downloads the matching [standalone release](https://github.com/DzuulkaKulka/AstraRPC/releases/latest), checks its SHA-256 digest, and starts the installer. Use a normal desktop session without `sudo`. Linux requires glibc and the standard system libraries used by .NET. On macOS and Linux, keep the terminal open until you save.
 
-On first install, finish the three steps in your browser. **Activity stays hidden until you save.** The app then starts at login. To update, run the same command again. Close any unsaved editor tabs first.
+On Windows, the installer opens a native three-step setup window in AstraRPC. No browser, web server, or listening port is involved. **Activity stays hidden until you save on first install.** The app then starts at login. To update, run the same command again. Save any open drafts first.
 
 If your system blocks a script, inspect the release and your device policy before proceeding. Downloading the archive manually also lets you run `Install.ps1` or `bash install.sh` from the extracted directory. Use `-SkipClaude` on Windows or `--skip-claude` on Unix to leave Claude Code settings untouched.
 
@@ -57,10 +57,10 @@ Show me how to reopen the editor and pause sharing.
 
 | Platform | Reopen the editor |
 | --- | --- |
-| Windows | Right-click the purple star in the system tray → **Activity studio** |
+| Windows | Double-click the purple star in the system tray or right-click it → **Activity studio** |
 | macOS and Linux | Run `~/.local/bin/astrarpc --settings` in Terminal |
 
-The editor runs on a temporary local address. It uses sample data for the preview. Save to apply changes within about eight seconds. If the tab expires or you refresh it, reopen the editor from the app. A session closes after saving or after 30 minutes.
+The preview uses sample data. On Windows, closing the window leaves the tray app running. Open it again at any time, or run `AstraRPC.exe --setup` to revisit the wizard. On Linux and macOS, the editor opens in your browser on a temporary local address and closes after saving or after 30 minutes. Settings take effect within about eight seconds.
 
 1. **App priority** — Move apps up or down. The highest available app wins. Turn off **Use this order** for automatic selection. On Windows, **Priority override** selects an app until you choose **Use saved order** or change the order in the editor.
 2. **Activity editor** — Pick an app or the combined Codex + Claude card. Edit either line, insert fields at the cursor and preview the result. Discord controls the app title and icon. **Reset this card** restores the built-in layout.
@@ -141,7 +141,7 @@ For Linux, check `systemctl --user status astrarpc` and `journalctl --user -u as
 
 ## Build from source
 
-Only source builds require the .NET 10 SDK. Clone this repository, open its root directory, then run `./Install.ps1` on Windows or `bash install.sh` on Linux and macOS. The shared Unix project lives in `linux/`. To run tests without installing, use `dotnet run --project AstraRPC.csproj -- --test` on Windows or `dotnet run --project linux/AstraRPC.Linux.csproj -- --test` on Unix. Use `--test-editor` for the local editor API test.
+Only source builds require the .NET 10 SDK. Clone this repository, open its root directory, then run `./Install.ps1` on Windows or `bash install.sh` on Linux and macOS. The shared Unix project lives in `linux/`. To run tests without installing, use `dotnet run --project AstraRPC.csproj -- --test` on Windows or `dotnet run --project linux/AstraRPC.Linux.csproj -- --test` on Unix. Use `--test-editor` for the editor test.
 
 ## Uninstall
 

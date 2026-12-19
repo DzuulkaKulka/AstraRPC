@@ -47,5 +47,4 @@ New-ItemProperty -Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run' -Na
 if (!(Test-Path (Join-Path $target 'settings.json'))) {
     New-Item -ItemType File -Path (Join-Path $target 'setup-pending') -Force | Out-Null
 }
-Start-Process -FilePath $exe -WindowStyle Hidden
-Start-Process -FilePath $exe -ArgumentList '--settings' -WindowStyle Hidden
+Start-Process -FilePath $exe -WorkingDirectory $target -ArgumentList '--setup' -WindowStyle Normal

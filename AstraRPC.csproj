@@ -1,8 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <ItemGroup>
-    <Compile Remove="linux/**/*.cs" />
-    <FrameworkReference Include="Microsoft.AspNetCore.App" />
-    <EmbeddedResource Include="Setup.html" LogicalName="Setup.html" />
+    <Compile Remove="linux/**/*.cs;Setup.cs" />
   </ItemGroup>
   <PropertyGroup>
     <OutputType>WinExe</OutputType>

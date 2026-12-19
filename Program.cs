@@ -6,11 +6,6 @@ static class Program
     static int Main(string[] args)
     {
         Directory.CreateDirectory(Sessions.Store);
-        if (args is ["--settings"] or ["--setup"] or ["--test-editor"])
-        {
-            try { return Setup.Run(args[0]=="--setup",args[0]=="--test-editor").GetAwaiter().GetResult(); }
-            catch (Exception ex) { if (args[0]!="--test-editor") MessageBox.Show(ex.Message,"AstraRPC"); return 1; }
-        }
         if (args.Contains("--claude"))
         {
             try { Console.OutputEncoding = System.Text.Encoding.UTF8; Sessions.StatusLine(); return 0; }
@@ -25,10 +20,18 @@ static class Program
                 Console.WriteLine(card.Details + (card.State == null ? "" : " | " + card.State));
             return items.Length == 0 ? 1 : 0;
         }
-        using var single = new Mutex(true, @"Local\AstraRPC", out bool first);
-        if (!first) return 0;
         ApplicationConfiguration.Initialize();
-        using var tray = new Tray();
+        if (args is ["--test-editor"] or ["--render-editor"])
+            return Studio.Test(args[0] == "--render-editor");
+        bool setup = args.Contains("--setup") || File.Exists(Settings.Pending);
+        bool open = setup || args.Contains("--settings");
+        using var single = new Mutex(true, @"Local\AstraRPC", out bool first);
+        if (!first)
+        {
+            if (open) File.WriteAllText(Tray.Request,setup ? "setup" : "settings");
+            return 0;
+        }
+        using var tray = new Tray(open,setup);
         Application.Run(tray);
         return 0;
     }
@@ -45,16 +48,30 @@ sealed class Tray : ApplicationContext
     bool working, closing, pending;
     string? lastStatus;
 
-    public Tray()
+    internal static readonly string Request = Path.Combine(Sessions.Store,"open-studio");
+    Studio? studio;
+    readonly System.Windows.Forms.Timer requests = new() { Interval=700 };
+    void OpenStudio(bool setup)
+    {
+        if (studio == null || studio.IsDisposed)
+        {
+            studio = new Studio(Settings.Read(),setup || File.Exists(Settings.Pending));
+            studio.FormClosed += (_,_) => { if (!closing) Tick(); };
+            studio.Show();
+        }
+        if (studio.WindowState == FormWindowState.Minimized) studio.WindowState = FormWindowState.Normal;
+        studio.Activate();
+    }
+
+    public Tray(bool open,bool setup)
     {
         Directory.CreateDirectory(Sessions.Store);
         if (!File.Exists(Settings.FileName)) Settings.Read().Save();
         menu.Items.Add(new ToolStripMenuItem("AstraRPC") {Font = new Font(menu.Font,FontStyle.Bold)});
         summary.AddTo(menu);
         menu.Items.Add(new ToolStripSeparator());
-        menu.Items.Add("Activity studio…",null,(_,_) => {
-            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(Application.ExecutablePath,"--settings") {UseShellExecute=false});
-        });
+        menu.Items.Add("Activity studio…",null,(_,_) => OpenStudio(false));
+        icon.DoubleClick += (_,_) => OpenStudio(false);
         var priority = new ToolStripMenuItem("Priority override");
         foreach (var name in new[] {"Use saved order"}.Concat(Presence.Ids.Keys))
         {
@@ -86,6 +103,18 @@ sealed class Tray : ApplicationContext
         icon.Visible = true;
         timer.Tick += (_,_) => Tick();
         timer.Start();
+        requests.Tick += (_,_) => {
+            try
+            {
+                if (!File.Exists(Request)) return;
+                var mode = File.ReadAllText(Request);
+                File.Delete(Request);
+                OpenStudio(mode == "setup");
+            }
+            catch (IOException) { }
+        };
+        requests.Start();
+        if (open) OpenStudio(setup);
         Tick();
     }
 
@@ -163,6 +192,8 @@ sealed class Tray : ApplicationContext
     protected override void ExitThreadCore()
     {
         closing = true;
+        requests.Dispose();
+        studio?.Dispose();
         timer.Dispose();
         foreach (var app in connections.Keys.ToArray()) Disconnect(app);
         icon.Dispose();
