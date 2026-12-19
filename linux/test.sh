@@ -12,8 +12,18 @@ app="$HOME/.local/bin/astrarpc"
 grep -q statusLine "$HOME/.claude/settings.json"
 "$app" --set project off
 "$app" --set both on
+"$app" --set limit off
+cp "$HOME/.claude/settings.json" "$temp/claude-before.json"
+bash install.sh --no-start
+cmp "$HOME/.claude/settings.json" "$temp/claude-before.json"
+"$app" --status | grep '"Limit": false'
+"$app" --set limit on
 "$app" --status
 test -x "$app"
-test -f "$XDG_CONFIG_HOME/systemd/user/astrarpc.service"
+unit="$XDG_CONFIG_HOME/systemd/user/astrarpc.service"
+test -f "$unit"
+# Verify the installed unit without requiring a logged-in user manager in CI.
+sed "s|%h|$HOME|g" "$unit" > "$temp/astrarpc.service"
+systemd-analyze verify "$temp/astrarpc.service"
 cp /bin/sleep "$temp/codex"
 python3 linux/test_ipc.py "$temp/codex" "$app"

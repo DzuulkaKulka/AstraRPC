@@ -2,14 +2,19 @@
 
 Projekt został w 100% stworzony z GPT-6.3 Astra w [Codex](https://github.com/codex).
 
-Aplikacja dla Windows, która ustawia Discord Rich Presence przez lokalne połączenie IPC.
-Działa w zasobniku systemowym. Nie wymaga bota, tokenu użytkownika ani wtyczki do Discorda.
+AstraRPC wyświetla narzędzia AI na profilu Discord przez lokalne połączenie IPC.
+Na Windows działa w zasobniku systemowym, a na Linuksie jako usługa użytkownika.
+Nie wymaga bota, tokenu użytkownika ani wtyczki do Discorda.
+
+[Linux — prompt i skrypt](#linux) · [Windows — skrypt](#instalacja-ze-źródeł)
 
 ## Najprostsza instalacja z pomocą AI
 
-Uruchom Discorda na Windowsie. Skopiuj cały blok poniżej i wklej go do asystenta AI,
+Uruchom aplikację Discord. Wybierz prompt dla swojego systemu i wklej go do asystenta AI,
 który może uruchamiać polecenia na Twoim komputerze, np. Codexa lub Claude Code.
 Link do projektu jest już w treści. Nie musisz samodzielnie uruchamiać skryptów.
+
+### Windows
 
 ```text
 Zainstaluj i uruchom na moim komputerze z Windows aplikację AstraRPC z repozytorium
@@ -22,9 +27,73 @@ Sprawdź, czy AstraRPC działa i czy Discord przyjął aktywność.
 Na koniec powiedz mi, jak otworzyć ustawienia obok zegara.
 ```
 
-Wolisz zrobić to samodzielnie? Przejdź do [instalacji ze źródeł](#instalacja-ze-źródeł).
+### Linux
 
-## Obsługa
+```text
+Zainstaluj i uruchom na moim Linuksie AstraRPC z repozytorium
+https://github.com/DzuulkaKulka/AstraRPC
+
+Przeczytaj README i sprawdź kod oraz install.sh przed uruchomieniem.
+Sprawdź Git, Bash, .NET SDK 10 i dostępność systemd dla mojego użytkownika.
+Pomóż mi doinstalować brakujące narzędzia z oficjalnych źródeł.
+Uruchom bash install.sh bez sudo. Włącz autostart, ukryj projekt i włącz limit 5 h.
+Jeśli nie ma systemd, użyj --no-start i zaproponuj autostart dla mojego pulpitu.
+Sprawdź działanie programu i połączenie z Discordem. Pokaż mi, jak zmienić ustawienia.
+```
+
+## Instalacja skryptem na Linuksie
+
+Potrzebujesz Gita, Basha, .NET SDK 10 i desktopowego Discorda. Do autostartu
+potrzebna jest sesja użytkownika systemd. W terminalu swojego użytkownika wykonaj
+
+```bash
+git clone https://github.com/DzuulkaKulka/AstraRPC.git
+cd AstraRPC
+bash install.sh
+```
+
+Instalator buduje program, uruchamia testy i włącza usługę `astrarpc.service`.
+Nie używaj `sudo`. Jeśli masz plik `~/.claude/settings.json` bez wpisu `statusLine`,
+skrypt zapisze kopię i doda obsługę limitu Claude Code. Możesz to pominąć przez
+`bash install.sh --skip-claude`. Bez systemd użyj `bash install.sh --no-start`,
+a następnie uruchom `~/.local/bin/astrarpc --run` w terminalu.
+
+### Sterowanie na Linuksie
+
+Domyślnie nazwy projektów są ukryte, a limit i wspólna karta włączone.
+Zmiany wchodzą w życie przy kolejnym odczycie, zwykle w ciągu 8 sekund.
+
+```bash
+systemctl --user status astrarpc
+~/.local/bin/astrarpc --status          # ustawienia i ostatnia odpowiedź IPC
+~/.local/bin/astrarpc --check           # podgląd bez publikacji
+~/.local/bin/astrarpc --set project off
+~/.local/bin/astrarpc --set limit on
+~/.local/bin/astrarpc --set both on
+~/.local/bin/astrarpc --set separate off
+~/.local/bin/astrarpc --set preferred auto
+~/.local/bin/astrarpc --set paused off
+```
+
+Przełączniki przyjmują `on` lub `off`. Dla `preferred` wybierz `auto`, `Codex`,
+`"Claude Code"`, `Cursor`, `Antigravity` albo `ChatGPT`. Na Linuksie program
+rozpoznaje procesy bieżącego użytkownika przez `/proc`. Nie odczytuje aktywnego okna
+ani projektów z tytułów edytorów. Model i projekt pobiera z sesji Codexa i Claude Code.
+Klient ChatGPT musi mieć proces o nazwie `chatgpt`. Karty przeglądarki nie są wykrywane.
+
+Jeśli Discord nie przyjmuje aktywności, sprawdź `journalctl --user -u astrarpc -n 20`.
+AstraRPC szuka gniazd `discord-ipc-0` do `discord-ipc-9` w `$XDG_RUNTIME_DIR`
+i podkatalogach `app/com.discordapp.Discord` oraz `snap.discord`.
+
+Aby zaktualizować, w katalogu repozytorium wykonaj `git pull --ff-only` i ponownie
+`bash install.sh`. Aby odinstalować, wyłącz usługę przez
+`systemctl --user disable --now astrarpc`, usuń jej plik z
+`~/.config/systemd/user/` i wykonaj `systemctl --user daemon-reload`.
+Usuń wpis `statusLine` wskazujący na AstraRPC, plik `~/.local/bin/astrarpc`
+i katalogi `~/.local/lib/astrarpc` oraz `~/.local/share/AstraRPC`.
+Jeśli zmieniono `XDG_CONFIG_HOME` lub `XDG_DATA_HOME`, użyj odpowiednich ścieżek.
+
+## Obsługa na Windows
 
 Kliknij prawym przyciskiem fioletową gwiazdkę obok zegara, aby zobaczyć podgląd.
 Menu zachowuje stały rozmiar przy przełączaniu aplikacji. Długie nazwy projektów
@@ -102,6 +171,6 @@ i [PreMiD](https://premid.app/library/chatgpt) są zapisane w Sessions.cs.
 Nazwy i dostępność tych aplikacji zależą od ich właścicieli.
 Program implementuje [Discord RPC](https://docs.discord.com/developers/topics/rpc) bez zewnętrznych bibliotek.
 
-Aby odinstalować, wyłącz autostart w menu, zakończ AstraRPC, usuń wpis statusLine
+Aby odinstalować na Windows, wyłącz autostart w menu, zakończ AstraRPC, usuń wpis statusLine
 wskazujący na AstraRPC z ustawień Claude, następnie usuń katalog instalacji.
 Nie przywracaj całej kopii ustawień, jeśli od czasu instalacji zmieniłeś inne opcje.
