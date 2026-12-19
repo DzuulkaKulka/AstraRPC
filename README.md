@@ -39,7 +39,11 @@ Widoczność dla znajomych zależy od ustawień prywatności aktywności Discord
 
 Nie wykrywa kart przeglądarki. Proces pomocniczy Codexa może pozostać aktywny w tle,
 a najnowsza sesja może różnić się od otwartej karty. Użyj wtedy menu pierwszeństwa.
-Limit to ostatni odczyt narzędzia. Wynik znika po czasie resetu. W Claude Code
+Limit to ostatni odczyt narzędzia. Codex może dopisywać dane bez zmiany daty
+modyfikacji pliku. AstraRPC sprawdza też długość logu i porównuje czas odczytów
+limitu z sesji tego samego konta, w tym z zadań pomocniczych. Bez identyfikatora
+konta korzysta tylko z odczytu wybranej sesji. Wynik znika po czasie resetu.
+Gdy Codex nie zapisuje nowych danych, procent może odbiegać od panelu konta. W Claude Code
 potrzebna jest sesja przekazująca dane do statusLine. Może być konieczne ponowne
 otwarcie CLI. Sesje Desktop mogą nie uruchamiać tego mechanizmu.
 

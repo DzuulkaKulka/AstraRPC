@@ -15,6 +15,20 @@ static class Tests
             var item = Sessions.ReadLog(new(path),true)!;
             if (item.Details(false) != "Codex" || item.Details(true) != "Codex • Demo"
                 || !item.State().Contains("42%") || (item with {Reset=1}).State() != "gpt-test") return 1;
+            var unchanged = File.GetLastWriteTimeUtc(path);
+            File.AppendAllText(path, """
+                {"timestamp":"2098-01-01T10:00:00Z","type":"event_msg","payload":{"type":"token_count","rate_limits":{"primary":{"window_minutes":300,"used_percent":74,"resets_at":4102444800}}}}
+                """);
+            File.SetLastWriteTimeUtc(path,unchanged);
+            var updated = Sessions.ReadLog(new(path),true)!;
+            if (updated.Used != 74 || updated.LimitTime.Year != 2098) return 20;
+            var active = item with {Account="a",Used=63};
+            var helper = updated with {Account="a",Model=null,Project="Other"};
+            var foreign = helper with {Account="b",Used=98,LimitTime=helper.LimitTime.AddMinutes(1)};
+            var latest = Sessions.LatestCodex([active,helper,foreign]);
+            if (latest?.Used != 74 || latest.Model != item.Model || latest.Project != "Demo") return 21;
+            if (Sessions.LatestCodex([active,helper with {Reset=1}])?.Used != 63) return 22;
+            if (Sessions.LatestCodex([active,helper with {Used=2}])?.Used != 2) return 23;
             File.WriteAllText(path, """{"type":"assistant","message":{"model":"claude-sonnet","content":"private"}}""");
             File.SetLastWriteTimeUtc(path,DateTime.UtcNow.AddSeconds(-10));
             if (Sessions.ReadLog(new(path),false)?.State() != "claude-sonnet") return 2;

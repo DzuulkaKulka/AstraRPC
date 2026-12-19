@@ -8,6 +8,8 @@ record Presence(string App, DateTime Seen, string? Project = null, string? Model
 {
     [System.Text.Json.Serialization.JsonIgnore]
     public int ProcessId { get; init; } = Environment.ProcessId;
+    internal string? Account { get; init; }
+    internal DateTime LimitTime { get; init; }
     public static readonly Dictionary<string,string> Ids = new()
     {
         ["Codex"] = "1517375602662051900", ["Claude Code"] = "1521213655092428923",
@@ -35,7 +37,7 @@ static class Sessions
     static readonly string Home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
     static readonly string Claude = Path.Combine(Home, ".claude");
     public static readonly string Store = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "AstraRPC");
-    static readonly Dictionary<string,(DateTime time, Presence? result)> cache = new();
+    static readonly Dictionary<string,(DateTime time, long length, Presence? result)> cache = new();
 
     [DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
     [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr window, out int pid);
@@ -50,31 +52,42 @@ static class Sessions
 
     public static Presence? ReadLog(FileInfo file, bool codex)
     {
-        if (cache.TryGetValue(file.FullName, out var saved) && saved.time == file.LastWriteTimeUtc) return saved.result;
+        // On Windows a writer may keep the timestamp unchanged until it closes the log.
+        using var stream = Open(file.FullName);
+        var length = stream.Length;
+        if (cache.TryGetValue(file.FullName, out var saved) && saved.time == file.LastWriteTimeUtc
+            && saved.length == length) return saved.result;
         Presence? Save(Presence? item)
         {
-            cache[file.FullName] = (file.LastWriteTimeUtc, item);
+            cache[file.FullName] = (file.LastWriteTimeUtc, length, item);
             return item;
         }
-        using var stream = Open(file.FullName);
         using var reader = new StreamReader(stream);
         string? cwd = null, model = null;
+        string? account = null;
+        bool helper = false;
+        DateTime seen = default, limitTime = default;
         double? used = null;
         long reset = 0;
         if (codex)
         {
             var meta = Parse(reader.ReadLine())?["payload"];
-            if (meta?["source"]?.ToString() is not ("cli" or "vscode" or "exec" or "appServer")) return Save(null);
-            cwd = meta["cwd"]?.ToString();
+            helper = meta?["source"] is JsonObject;
+            if (!helper && meta?["source"]?.ToString() is not ("cli" or "vscode" or "exec" or "appServer")) return Save(null);
+            account = meta?["creator_account_id"]?.ToString();
+            cwd = meta?["cwd"]?.ToString();
         }
         reader.DiscardBufferedData();
         var previous = saved.result;
-        var offset = previous?.Model == null ? 0 : Math.Max(0, stream.Length - 2_000_000);
+        var offset = previous == null || saved.length >= length ? 0 : Math.Max(0, saved.length - 65536);
         if (offset > 0 && previous != null)
         {
             model = previous.Model;
             used = previous.Used;
             reset = previous.Reset;
+            limitTime = previous.LimitTime;
+            seen = previous.Seen;
+            cwd = previous.Project ?? cwd;
         }
         stream.Seek(offset, SeekOrigin.Begin);
         while (reader.ReadLine() is { } line)
@@ -82,8 +95,11 @@ static class Sessions
             if (!(line.Contains("\"model\"") || line.Contains("\"rate_limits\""))) continue;
             var row = Parse(line);
             var type = row?["type"]?.ToString();
-            if (codex && type == "turn_context")
+            var timestamp = DateTimeOffset.TryParse(row?["timestamp"]?.ToString(), out var parsed)
+                ? parsed.UtcDateTime : file.LastWriteTimeUtc;
+            if (codex && !helper && type == "turn_context" && timestamp >= seen)
             {
+                seen = timestamp;
                 model = row!["payload"]?["model"]?.ToString();
                 cwd = row["payload"]?["cwd"]?.ToString() ?? cwd;
             }
@@ -92,26 +108,47 @@ static class Sessions
             if (codex && type == "event_msg" && row!["payload"]?["type"]?.ToString() == "token_count"
                 && row["payload"]?["rate_limits"] is JsonObject limits && limits["limit_id"]?.ToString() is null or "codex")
             {
+                if (timestamp > seen) seen = timestamp;
+                if (timestamp < limitTime) continue;
                 foreach (var key in new[]{"primary","secondary"})
-                    if (limits[key] is JsonObject window && window["window_minutes"]?.ToString() == "300")
+                    if (limits[key] is JsonObject window && window["window_minutes"]?.ToString() == "300"
+                        && window["used_percent"] is JsonValue percent && percent.TryGetValue<double>(out var value)
+                        && value is >= 0 and <= 100 && window["resets_at"] is JsonValue expiry
+                        && expiry.TryGetValue<long>(out var until) && until > 0)
                     {
-                        used = window["used_percent"]?.GetValue<double>();
-                        reset = window["resets_at"]?.GetValue<long>() ?? 0;
+                        used = value;
+                        reset = until;
+                        limitTime = timestamp;
                     }
             }
         }
-        return Save(new(codex ? "Codex" : "Claude Code", file.LastWriteTimeUtc,
-            Path.GetFileName(cwd?.TrimEnd('\\','/')), model, used, reset));
+        return Save(new(codex ? "Codex" : "Claude Code", seen == default ? file.LastWriteTimeUtc : seen,
+            Path.GetFileName(cwd?.TrimEnd('\\','/')), model, used, reset) { Account = account, LimitTime = limitTime });
     }
 
     static Presence Codex(DateTime start)
     {
         var folder = new DirectoryInfo(Path.Combine(Environment.GetEnvironmentVariable("CODEX_HOME") ?? Path.Combine(Home,".codex"), "sessions"));
+        var sessions = new List<Presence>();
         if (folder.Exists)
             foreach (var file in folder.EnumerateFiles("*.jsonl", SearchOption.AllDirectories)
-                .Where(f => f.LastWriteTimeUtc >= start.AddSeconds(-3)).OrderByDescending(f => f.LastWriteTimeUtc))
-                if (ReadLog(file, true) is { Model: not null } item) return item;
-        return new("Codex",start);
+                .Where(f => f.LastWriteTimeUtc >= start.AddSeconds(-3)))
+            {
+                try { if (ReadLog(file,true) is {} item) sessions.Add(item); }
+                catch (IOException) { /* Rotated or busy log. Retry on the next scan. */ }
+            }
+        return LatestCodex(sessions) ?? new("Codex",start);
+    }
+
+    internal static Presence? LatestCodex(List<Presence> sessions)
+    {
+        var current = sessions.Where(s => s.Model != null).MaxBy(s => s.Seen);
+        if (current == null || string.IsNullOrEmpty(current.Account)) return current;
+        var latest = sessions.Where(s => s.Account == current.Account && s.HasLimit).MaxBy(s => s.LimitTime);
+        return latest == null ? current : current with
+        {
+            Used = latest.Used, Reset = latest.Reset, LimitTime = latest.LimitTime
+        };
     }
 
     static string Snapshot(Guid id) => Path.Combine(Store, id + ".json");
