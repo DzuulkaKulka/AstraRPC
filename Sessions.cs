@@ -37,9 +37,17 @@ static partial class Sessions
     internal static readonly string Home = OperatingSystem.IsMacOS() && Environment.GetEnvironmentVariable("HOME") is { Length: > 0 } home
         ? home : Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
     static readonly string Claude = Path.Combine(Home, ".claude");
-    public static readonly string Store = OperatingSystem.IsMacOS()
-        ? Path.Combine(Home,"Library","Application Support","AstraRPC")
-        : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "AstraRPC");
+    public static readonly string Store = Path.Combine(DataRoot(),"AstraRPC");
+    static string DataRoot()
+    {
+        if (OperatingSystem.IsMacOS()) return Path.Combine(Home,"Library","Application Support");
+        if (OperatingSystem.IsLinux())
+        {
+            var xdg = Environment.GetEnvironmentVariable("XDG_DATA_HOME");
+            return !string.IsNullOrEmpty(xdg) && Path.IsPathFullyQualified(xdg) ? xdg : Path.Combine(Home,".local","share");
+        }
+        return Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+    }
     static readonly Dictionary<string,(DateTime time, long length, Presence? result)> cache = new();
 
     [DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
