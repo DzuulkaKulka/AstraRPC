@@ -34,9 +34,12 @@ record Presence(string App, DateTime Seen, string? Project = null, string? Model
 
 static partial class Sessions
 {
-    static readonly string Home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+    internal static readonly string Home = OperatingSystem.IsMacOS() && Environment.GetEnvironmentVariable("HOME") is { Length: > 0 } home
+        ? home : Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
     static readonly string Claude = Path.Combine(Home, ".claude");
-    public static readonly string Store = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "AstraRPC");
+    public static readonly string Store = OperatingSystem.IsMacOS()
+        ? Path.Combine(Home,"Library","Application Support","AstraRPC")
+        : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "AstraRPC");
     static readonly Dictionary<string,(DateTime time, long length, Presence? result)> cache = new();
 
     [DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
@@ -219,7 +222,7 @@ static partial class Sessions
         if (claude.Count > 0) apps.AddRange(ClaudeSessions(claude));
         return SelectActivities(apps, preferred, focus, both);
 #else
-        return DetectLinux(preferred,both);
+        return DetectUnix(preferred,both);
 #endif
     }
 

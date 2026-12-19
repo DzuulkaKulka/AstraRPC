@@ -18,9 +18,35 @@ static partial class Sessions
         };
     }
 
-    static Presence[] DetectLinux(string? preferred, bool both)
+    [System.Runtime.InteropServices.DllImport("libc")]
+    static extern uint geteuid();
+
+    static Dictionary<int,string> MacProcesses()
     {
-        var uid = Uid(Environment.ProcessId) ?? throw new IOException("Brak UID");
+        // Request executable names only. Arguments may contain prompts.
+        using var ps = Process.Start(new ProcessStartInfo("/bin/ps")
+        {
+            ArgumentList = { "-U", geteuid().ToString(), "-o", "pid=,comm=" },
+            UseShellExecute = false, RedirectStandardOutput = true
+        }) ?? throw new IOException("Nie uruchomiono ps");
+        var result = new Dictionary<int,string>();
+        while (ps.StandardOutput.ReadLine() is {} line)
+        {
+            var parts = line.Trim().Split(' ',2,StringSplitOptions.RemoveEmptyEntries);
+            if (parts.Length != 2 || !int.TryParse(parts[0],out var pid)) continue;
+            var name = Path.GetFileName(parts[1]);
+            if (name == "Claude" && parts[1].Contains("Claude.app/Contents/MacOS/")) continue;
+            result[pid] = name.ToLowerInvariant();
+        }
+        ps.WaitForExit();
+        if (ps.ExitCode != 0) throw new IOException("Nie odczytano procesów");
+        return result;
+    }
+
+    static Presence[] DetectUnix(string? preferred, bool both)
+    {
+        var mac = OperatingSystem.IsMacOS() ? MacProcesses() : null;
+        var uid = mac == null ? Uid(Environment.ProcessId) ?? throw new IOException("Brak UID") : null;
         var apps = new List<Presence>();
         var claude = new HashSet<int>();
         var codex = new List<DateTime>();
@@ -29,8 +55,8 @@ static partial class Sessions
         {
             try
             {
-                if (Uid(process.Id) != uid) continue;
-                var name = AppName(process);
+                if (mac == null && Uid(process.Id) != uid) continue;
+                var name = mac == null ? AppName(process) : mac.GetValueOrDefault(process.Id);
                 if (name == "codex") codex.Add(process.StartTime.ToUniversalTime());
                 else if (name == "claude") claude.Add(process.Id);
                 else if (name is "cursor" or "antigravity" or "chatgpt")

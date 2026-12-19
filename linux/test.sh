@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd "$(dirname "$0")/.."
-temp=$(mktemp -d)
+temp=$(mktemp -d /tmp/astrarpc.XXXXXXXX)
 trap 'rm -rf -- "$temp"' EXIT
 export HOME="$temp/home" XDG_RUNTIME_DIR="$temp/run" XDG_CONFIG_HOME="$temp/home/.config"
 export XDG_DATA_HOME="$HOME/.local/share" CODEX_HOME="$HOME/.codex"
@@ -20,10 +20,19 @@ cmp "$HOME/.claude/settings.json" "$temp/claude-before.json"
 "$app" --set limit on
 "$app" --status
 test -x "$app"
-unit="$XDG_CONFIG_HOME/systemd/user/astrarpc.service"
-test -f "$unit"
-# Verify the installed unit without requiring a logged-in user manager in CI.
-sed "s|%h|$HOME|g" "$unit" > "$temp/astrarpc.service"
-systemd-analyze verify "$temp/astrarpc.service"
+if [[ $(uname -s) == Darwin ]]; then
+    plist="$HOME/Library/LaunchAgents/io.github.dzuulkakulka.astrarpc.plist"
+    plutil -lint "$plist"
+    [[ $(plutil -extract ProgramArguments.0 raw "$plist") == "$app" ]]
+    [[ $(plutil -extract ProgramArguments.1 raw "$plist") == --run ]]
+    export TMPDIR="$XDG_RUNTIME_DIR/"
+    unset XDG_RUNTIME_DIR
+else
+    unit="$XDG_CONFIG_HOME/systemd/user/astrarpc.service"
+    test -f "$unit"
+    # Verify the installed unit without requiring a logged-in user manager in CI.
+    sed "s|%h|$HOME|g" "$unit" > "$temp/astrarpc.service"
+    systemd-analyze verify "$temp/astrarpc.service"
+fi
 cp /bin/sleep "$temp/codex"
 python3 linux/test_ipc.py "$temp/codex" "$app"

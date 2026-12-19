@@ -20,7 +20,8 @@ def send(stream, data):
 fake_codex, app = sys.argv[1:]
 with socket.socket(socket.AF_UNIX) as server:
     server.settimeout(20)
-    server.bind(os.path.join(os.environ["XDG_RUNTIME_DIR"], "discord-ipc-0"))
+    runtime = os.environ.get("XDG_RUNTIME_DIR") or os.environ["TMPDIR"]
+    server.bind(os.path.join(runtime, "discord-ipc-0"))
     server.listen()
     process = subprocess.Popen([fake_codex, "60"])
     try:
@@ -48,6 +49,8 @@ with socket.socket(socket.AF_UNIX) as server:
                 assert "PrivateProject" not in str(msg)
                 send(stream, {"nonce": msg["nonce"]})
                 status = Path(os.environ["XDG_DATA_HOME"]) / "AstraRPC" / "status.txt"
+                if sys.platform == "darwin":
+                    status = Path.home() / "Library/Application Support/AstraRPC/status.txt"
                 for _ in range(50):
                     if status.exists() and "1/1" in status.read_text():
                         break

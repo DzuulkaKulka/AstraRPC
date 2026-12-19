@@ -40,7 +40,7 @@ static class Program
 
     static void ClaudeHook()
     {
-        var path = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),".claude","settings.json");
+        var path = Path.Combine(Sessions.Home,".claude","settings.json");
         if (!File.Exists(path)) return;
         var settings = JsonNode.Parse(File.ReadAllText(path))!.AsObject();
         if (settings.ContainsKey("statusLine")) return;
@@ -100,7 +100,7 @@ static class Program
     static async Task<int> Main(string[] args)
     {
         if (args is ["--test"]) return Tests.Run();
-        if (!OperatingSystem.IsLinux()) return 1;
+        if (!OperatingSystem.IsLinux() && !OperatingSystem.IsMacOS()) return 1;
         Directory.CreateDirectory(Sessions.Store);
         try
         {

@@ -62,7 +62,7 @@ sealed class Discord : IDisposable
         if (current != item.App || currentPid != item.ProcessId)
         {
             Dispose();
-            if (OperatingSystem.IsLinux()) pipe = await ConnectLinux();
+            if (!OperatingSystem.IsWindows()) pipe = await ConnectUnix();
             else for (int i = 0; i < 10; i++)
             {
                 var client = new NamedPipeClientStream(".", "discord-ipc-" + i, PipeDirection.InOut, PipeOptions.Asynchronous,
@@ -85,12 +85,26 @@ sealed class Discord : IDisposable
         refresh = DateTime.UtcNow.AddSeconds(24);
     }
 
-    static async Task<Stream> ConnectLinux()
+    static IEnumerable<string> SocketDirectories()
     {
         var root = Environment.GetEnvironmentVariable("XDG_RUNTIME_DIR");
-        if (string.IsNullOrEmpty(root)) throw new IOException("Brak XDG_RUNTIME_DIR");
+        if (OperatingSystem.IsMacOS())
+        {
+            if (!string.IsNullOrEmpty(root)) yield return root;
+            yield return Path.GetTempPath();
+        }
+        else if (!string.IsNullOrEmpty(root))
+        {
+            yield return root;
+            yield return Path.Combine(root,"app/com.discordapp.Discord");
+            yield return Path.Combine(root,"snap.discord");
+        }
+    }
+
+    static async Task<Stream> ConnectUnix()
+    {
         using var timeout = new CancellationTokenSource(2500);
-        foreach (var dir in new[] { root, Path.Combine(root,"app/com.discordapp.Discord"), Path.Combine(root,"snap.discord") })
+        foreach (var dir in SocketDirectories())
         for (int i=0; i<10; i++)
         {
             var path = Path.Combine(dir,$"discord-ipc-{i}");
