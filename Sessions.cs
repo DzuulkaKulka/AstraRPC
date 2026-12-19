@@ -21,13 +21,12 @@ record Presence(string App, DateTime Seen, string? Project = null, string? Model
         while (Encoding.UTF8.GetByteCount(name) > 102) name = name[..^1];
         return name.Length == 0 ? App : $"{App} • {name}";
     }
-    public string State()
+    public bool HasLimit => Used is >= 0 and <= 100 && Reset > DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+    public string State(bool showLimit = true)
     {
         var model = Model != null && Regex.IsMatch(Model, @"\A[a-zA-Z0-9][a-zA-Z0-9._ +()-]{1,70}\z") ? Model : null;
-        var limit = Used is >= 0 and <= 100 && Reset > DateTimeOffset.UtcNow.ToUnixTimeSeconds()
-            ? $"5h · zużyto {Used:0.#}%" : null;
-        var state = string.Join("  •  ", new[]{model,limit}.Where(x => x != null));
-        return state.Length > 0 ? state : "AstraRPC";
+        var limit = showLimit && HasLimit ? $"5h {Used:0.#}%" : null;
+        return string.Join(" · ", new[]{model,limit}.Where(x => x != null));
     }
 }
 
@@ -69,7 +68,15 @@ static class Sessions
             cwd = meta["cwd"]?.ToString();
         }
         reader.DiscardBufferedData();
-        stream.Seek(Math.Max(0, stream.Length - 2_000_000), SeekOrigin.Begin);
+        var previous = saved.result;
+        var offset = previous?.Model == null ? 0 : Math.Max(0, stream.Length - 2_000_000);
+        if (offset > 0 && previous != null)
+        {
+            model = previous.Model;
+            used = previous.Used;
+            reset = previous.Reset;
+        }
+        stream.Seek(offset, SeekOrigin.Begin);
         while (reader.ReadLine() is { } line)
         {
             if (!(line.Contains("\"model\"") || line.Contains("\"rate_limits\""))) continue;
@@ -103,7 +110,7 @@ static class Sessions
         if (folder.Exists)
             foreach (var file in folder.EnumerateFiles("*.jsonl", SearchOption.AllDirectories)
                 .Where(f => f.LastWriteTimeUtc >= start.AddSeconds(-3)).OrderByDescending(f => f.LastWriteTimeUtc))
-                if (ReadLog(file, true) is {} item) return item;
+                if (ReadLog(file, true) is { Model: not null } item) return item;
         return new("Codex",start);
     }
 

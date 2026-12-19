@@ -14,7 +14,8 @@ static class Program
         if (args.Contains("--check"))
         {
             var items = Sessions.Detect(null,File.Exists(Tray.BothFlag));
-            foreach (var p in items) Console.WriteLine(p.Details(false) + " | " + p.State());
+            foreach (var card in Card.Format(items,false,!File.Exists(Tray.HideLimit),File.Exists(Tray.Separate)))
+                Console.WriteLine(card.Details + " | " + card.State);
             return items.Length == 0 ? 1 : 0;
         }
         using var single = new Mutex(true, @"Local\AstraRPC", out bool first);
@@ -29,12 +30,16 @@ static class Program
 sealed class Tray : ApplicationContext
 {
     public static readonly string BothFlag = Path.Combine(Sessions.Store,"show-both");
+    public static readonly string HideLimit = Path.Combine(Sessions.Store,"hide-limit");
+    public static readonly string Separate = Path.Combine(Sessions.Store,"separate-cards");
+    bool limit = !File.Exists(HideLimit), separate = File.Exists(Separate);
     readonly Dictionary<string,Discord> connections = new();
     bool both = File.Exists(BothFlag);
     readonly NotifyIcon icon = new();
     readonly ContextMenuStrip menu = new();
     readonly ToolStripMenuItem status = new("Uruchamianie…") {Enabled=false};
     readonly ToolStripMenuItem preview = new() {Enabled=false};
+    readonly ToolStripMenuItem missing = new() {Enabled=false, Visible=false};
     readonly System.Windows.Forms.Timer timer = new() {Interval=8000};
     readonly string flag = Path.Combine(Sessions.Store,"show-project");
     const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
@@ -49,6 +54,7 @@ sealed class Tray : ApplicationContext
         menu.Items.Add(new ToolStripMenuItem("AstraRPC") {Font = new Font(menu.Font,FontStyle.Bold)});
         menu.Items.Add(status);
         menu.Items.Add(preview);
+        menu.Items.Add(missing);
         menu.Items.Add(new ToolStripSeparator());
         var priority = new ToolStripMenuItem("Pierwszeństwo");
         foreach (var name in new[] {"Automatycznie"}.Concat(Presence.Ids.Keys))
@@ -65,6 +71,14 @@ sealed class Tray : ApplicationContext
         Toggle("Pokaż oba • Codex i Claude Code",both,v => {
             if (v) File.WriteAllText(BothFlag,""); else File.Delete(BothFlag);
             both = v;
+        });
+        Toggle("Osobne karty zamiast wspólnej",separate,v => {
+            if (v) File.WriteAllText(Separate,""); else File.Delete(Separate);
+            separate = v;
+        });
+        Toggle("Pokaż zużycie limitu 5h",limit,v => {
+            if (v) File.Delete(HideLimit); else File.WriteAllText(HideLimit,"");
+            limit = v;
         });
         Toggle("Pokaż nazwę projektu",show,v => {
             if (v) File.WriteAllText(flag,""); else File.Delete(flag);
@@ -102,11 +116,11 @@ sealed class Tray : ApplicationContext
         if (connections.Remove(app, out var rpc)) rpc.Dispose();
     }
 
-    async Task<bool> Publish(Presence item)
+    async Task<bool> Publish(Card item)
     {
         if (!connections.TryGetValue(item.App, out var rpc))
             connections[item.App] = rpc = new Discord();
-        try { await rpc.Update(item,show); return true; }
+        try { await rpc.Update(item); return true; }
         catch { Disconnect(item.App); return false; }
     }
 
@@ -119,14 +133,19 @@ sealed class Tray : ApplicationContext
             Presence[] items = paused ? [] : await Task.Run(() => Sessions.Detect(preferred,both));
             if (closing) return;
             if (paused) items = [];
-            foreach (var app in connections.Keys.Except(items.Select(i => i.App)).ToArray()) Disconnect(app);
-            preview.Text = string.Join(Environment.NewLine,items.Select(i => i.Details(show) + "  |  " + i.State())).Replace("&","&&");
+            var cards = Card.Format(items,show,limit,separate);
+            foreach (var app in connections.Keys.Except(cards.Select(i => i.App)).ToArray()) Disconnect(app);
+            preview.Text = string.Join(Environment.NewLine,cards.Select(i => i.Details + Environment.NewLine + i.State)).Replace("&","&&");
             preview.Visible = items.Length > 0;
-            var results = await Task.WhenAll(items.Select(Publish));
+            var unavailable = items.Where(i => (i.App is "Codex" or "Claude Code") && !i.HasLimit).Select(i => i.App).ToArray();
+            missing.Text = "Brak danych o limicie 5h • " + string.Join(", ",unavailable);
+            missing.Visible = limit && unavailable.Length > 0;
+            var results = await Task.WhenAll(cards.Select(Publish));
             if (closing) return;
             var count = results.Count(ok => ok);
             status.Text = paused ? "Wstrzymano" : items.Length == 0 ? "Czekam na aplikację" :
-                $"Discord • przyjęto {count}/{items.Length}" + (count < items.Length ? " • ponawiam" : "");
+                count != cards.Length ? $"Discord • przyjęto {count}/{cards.Length} • ponawiam" :
+                cards.Length < items.Length ? "Discord • przyjęto wspólną kartę" : $"Discord • przyjęto {count}/{cards.Length}";
         }
         catch (Exception ex)
         {

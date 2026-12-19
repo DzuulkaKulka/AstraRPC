@@ -1,5 +1,7 @@
 # AstraRPC
 
+Projekt został w 100% stworzony z GPT-6.3 Astra w [Codex](https://github.com/codex).
+
 Aplikacja dla Windows, która ustawia Discord Rich Presence przez lokalne połączenie IPC.
 Działa w zasobniku systemowym. Nie wymaga bota, tokenu użytkownika ani wtyczki do Discorda.
 
@@ -8,12 +10,16 @@ Działa w zasobniku systemowym. Nie wymaga bota, tokenu użytkownika ani wtyczki
 Kliknij prawym przyciskiem fioletową gwiazdkę obok zegara, aby zobaczyć podgląd.
 **Pokaż nazwę projektu** jest domyślnie wyłączone. Włączenie zapisuje wybór między uruchomieniami.
 **Pierwszeństwo** pozwala wskazać aplikację do następnego restartu.
-**Pokaż oba • Codex i Claude Code** zapamiętuje wybór i pozwala wysyłać dwie
-aktywności przez osobne połączenia Discord RPC. Dla każdej aplikacji wybiera jedną
-sesję. Jeśli zamkniesz jedną z nich, druga pozostaje aktywna. Ręczne nadanie
-pierwszeństwa innej otwartej aplikacji wyświetla ją samą.
-Wskaźnik „przyjęto 2/2” oznacza, że lokalny klient potwierdził oba zgłoszenia.
-Discord może pokazać tylko jedną aktywność w skróconym widoku profilu.
+
+**Pokaż oba • Codex i Claude Code** łączy oba narzędzia na jednej karcie Codexa.
+Pierwszy wiersz opisuje Codexa, drugi Claude Code. Po zamknięciu jednego narzędzia
+drugie pozostaje aktywne. Ręczne nadanie pierwszeństwa innej otwartej aplikacji
+wyświetla ją samą. **Osobne karty zamiast wspólnej** wysyła dwa zgłoszenia RPC.
+Discord może pokazać tylko jedno z nich, nawet gdy potwierdzi odbiór obu.
+
+**Pokaż zużycie limitu 5h** steruje publikacją procentów niezależnie od nazw projektów.
+Domyślnie jest włączone. Brak odczytu sygnalizuje wyłącznie menu w zasobniku.
+Przełączniki widoczności i układu są zapamiętywane po restarcie.
 Możesz też wstrzymać aktywność, wyłączyć autostart lub zakończyć proces.
 
 Program co 8 sekund sprawdza procesy bieżącej sesji Windows. Domyślnie preferuje Codexa

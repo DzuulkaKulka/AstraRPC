@@ -51,9 +51,8 @@ sealed class Discord : IDisposable
         }
     }
 
-    public async Task Update(Presence? item, bool project)
+    public async Task Update(Card item)
     {
-        if (item == null) { Dispose(); return; }
         if (current != item.App || currentPid != item.ProcessId)
         {
             Dispose();
@@ -70,7 +69,7 @@ sealed class Discord : IDisposable
             current = item.App;
             currentPid = item.ProcessId;
         }
-        var activity = new { details = item.Details(project), state = item.State(), timestamps = new { start } };
+        var activity = new { details = item.Details, state = item.State, timestamps = new { start } };
         if (activity.Equals(previous) && DateTime.UtcNow < refresh) return;
         var nonce = Guid.NewGuid().ToString();
         await Exchange(1, new { cmd = "SET_ACTIVITY", args = new { pid = currentPid, activity }, nonce }, nonce);

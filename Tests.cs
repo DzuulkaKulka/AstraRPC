@@ -18,7 +18,7 @@ static class Tests
             File.WriteAllText(path, """{"type":"assistant","message":{"model":"claude-sonnet","content":"private"}}""");
             File.SetLastWriteTimeUtc(path,DateTime.UtcNow.AddSeconds(-10));
             if (Sessions.ReadLog(new(path),false)?.State() != "claude-sonnet") return 2;
-            if (new Presence("Cursor",default,null,"C:\\private").State() != "AstraRPC") return 3;
+            if (new Presence("Cursor",default,null,"C:\\private").State() != "") return 3;
             var claude = new Presence("Claude Code",DateTime.UtcNow);
             var chat = new Presence("ChatGPT",DateTime.UtcNow);
             Presence[] apps = [chat, item, claude with {Seen = default}, claude];
@@ -27,6 +27,18 @@ static class Tests
             if (!Sessions.SelectActivities([item,chat],null,null,true).SequenceEqual([item])) return 6;
             if (!Sessions.SelectActivities(apps,"ChatGPT",null,true).SequenceEqual([chat])) return 7;
             if (Sessions.SelectActivities([],null,null,true).Length != 0) return 8;
+            var second = claude with {Project="Hidden", Model="Sonnet", Used=12, Reset=item.Reset};
+            foreach (bool separate in new[]{true,false})
+            foreach (bool project in new[]{true,false})
+            foreach (bool limit in new[]{true,false})
+            {
+                var cards = Card.Format([second,item],project,limit,separate);
+                var text = System.Text.Json.JsonSerializer.Serialize(cards);
+                if (cards.Length != (separate ? 2 : 1) || !text.Contains("Sonnet") || !text.Contains("gpt-test")) return 9;
+                if (text.Contains("Demo") != project || text.Contains("Hidden") != project) return 10;
+                if (text.Contains("42%") != limit || text.Contains("12%") != limit) return 11;
+            }
+            if (Card.Format([new("Codex",default,"AstraRPC")],false,true,false).Single().State != "W użyciu") return 12;
             Console.WriteLine("OK");
             return 0;
         }
