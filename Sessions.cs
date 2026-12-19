@@ -25,7 +25,7 @@ record Presence(string App, DateTime Seen, string? Project = null, string? Model
     public string State(bool showLimit = true)
     {
         var model = Model != null && Regex.IsMatch(Model, @"\A[a-zA-Z0-9][a-zA-Z0-9._ +()-]{1,70}\z") ? Model : null;
-        var limit = showLimit && HasLimit ? $"5h {Used:0.#}%" : null;
+        var limit = showLimit && HasLimit ? $"Wykorzystano {Used:0.#}% limitu 5 h" : null;
         return string.Join(" · ", new[]{model,limit}.Where(x => x != null));
     }
 }

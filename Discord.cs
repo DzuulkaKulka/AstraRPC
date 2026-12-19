@@ -31,7 +31,7 @@ sealed class Discord : IDisposable
     {
         using var timeout = new CancellationTokenSource(4000);
         var token = timeout.Token;
-        await Send(op, JsonSerializer.SerializeToUtf8Bytes(data), token);
+        await Send(op, JsonSerializer.SerializeToUtf8Bytes(data, JsonOptions), token);
         var header = new byte[8];
         while (true)
         {
@@ -50,6 +50,11 @@ sealed class Discord : IDisposable
             if (nonce == null ? evt == "READY" : reply?["nonce"]?.ToString() == nonce) return;
         }
     }
+
+    static readonly JsonSerializerOptions JsonOptions = new()
+    {
+        DefaultIgnoreCondition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull
+    };
 
     public async Task Update(Card item)
     {

@@ -15,7 +15,7 @@ static class Program
         {
             var items = Sessions.Detect(null,File.Exists(Tray.BothFlag));
             foreach (var card in Card.Format(items,false,!File.Exists(Tray.HideLimit),File.Exists(Tray.Separate)))
-                Console.WriteLine(card.Details + " | " + card.State);
+                Console.WriteLine(card.Details + (card.State == null ? "" : " | " + card.State));
             return items.Length == 0 ? 1 : 0;
         }
         using var single = new Mutex(true, @"Local\AstraRPC", out bool first);
@@ -135,7 +135,7 @@ sealed class Tray : ApplicationContext
             if (paused) items = [];
             var cards = Card.Format(items,show,limit,separate);
             foreach (var app in connections.Keys.Except(cards.Select(i => i.App)).ToArray()) Disconnect(app);
-            preview.Text = string.Join(Environment.NewLine,cards.Select(i => i.Details + Environment.NewLine + i.State)).Replace("&","&&");
+            preview.Text = string.Join(Environment.NewLine,cards.Select(i => i.Details + (i.State == null ? "" : Environment.NewLine + i.State))).Replace("&","&&");
             preview.Visible = items.Length > 0;
             var unavailable = items.Where(i => (i.App is "Codex" or "Claude Code") && !i.HasLimit).Select(i => i.App).ToArray();
             missing.Text = "Brak danych o limicie 5h • " + string.Join(", ",unavailable);

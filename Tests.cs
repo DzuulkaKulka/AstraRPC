@@ -38,7 +38,13 @@ static class Tests
                 if (text.Contains("Demo") != project || text.Contains("Hidden") != project) return 10;
                 if (text.Contains("42%") != limit || text.Contains("12%") != limit) return 11;
             }
-            if (Card.Format([new("Codex",default,"AstraRPC")],false,true,false).Single().State != "W użyciu") return 12;
+            if (Card.Format([new("Codex",default,"AstraRPC")],false,true,false).Single().Details != "W użyciu") return 12;
+            var astra = item with {Model="gpt-6.3-astra", Used=63};
+            var single = Card.Format([astra],false,true,false).Single();
+            if (single.Details != "GPT 6.3 Astra" || single.State != "Wykorzystano 63% limitu 5 h") return 13;
+            if (Card.Format([astra],false,false,false).Single().State != null) return 14;
+            var combined = Card.Format([astra,claude with {Model="claude-sonnet-5-5"}],false,true,false).Single();
+            if (combined.Details != "GPT 6.3 Astra · zużyto 63% limitu 5 h" || combined.State != "Claude Sonnet 5.5") return 15;
             Console.WriteLine("OK");
             return 0;
         }
