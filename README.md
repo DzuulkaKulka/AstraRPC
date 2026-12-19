@@ -8,6 +8,8 @@ Działa w zasobniku systemowym. Nie wymaga bota, tokenu użytkownika ani wtyczki
 ## Obsługa
 
 Kliknij prawym przyciskiem fioletową gwiazdkę obok zegara, aby zobaczyć podgląd.
+Menu zachowuje stały rozmiar przy przełączaniu aplikacji. Długie nazwy projektów
+są skracane w podglądzie niezależnie od długości tekstu na karcie Discorda.
 **Pokaż nazwę projektu** jest domyślnie wyłączone. Włączenie zapisuje wybór między uruchomieniami.
 **Pierwszeństwo** pozwala wskazać aplikację do następnego restartu.
 

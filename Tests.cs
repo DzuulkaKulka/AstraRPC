@@ -51,14 +51,20 @@ static class Tests
             menu.Items.Add("Pokaż oba • Codex i Claude");
             menu.PerformLayout();
             var size = menu.GetPreferredSize(Size.Empty);
+            var heights = menu.Items.Cast<ToolStripItem>().Select(row => row.Height).ToArray();
             var longProject = second with { Project = new string('W',100), Model="claude-sonnet-5-5" };
             foreach (var selection in new Presence[][] { [astra], [longProject], [astra,longProject], [longProject,astra], [] })
             foreach (var limit in new[]{true,false})
+            foreach (var showProject in new[]{true,false})
             {
                 summary.Status.Caption = selection.Length == 2 ? "Discord • wspólna karta" : "Discord • przyjęto 1/1";
-                summary.Update(selection,true,limit);
+                summary.Update(selection,showProject,limit);
                 menu.PerformLayout();
                 if (menu.GetPreferredSize(Size.Empty) != size) return 16;
+                if (!menu.Items.Cast<ToolStripItem>().Select(row => row.Height).SequenceEqual(heights)) return 17;
+                var captions = string.Join(" ",menu.Items.OfType<SummaryRow>().Select(row => row.Caption));
+                if (!showProject && (captions.Contains("Demo") || captions.Contains("WWW"))) return 18;
+                if (!limit && captions.Contains('%')) return 19;
             }
             Console.WriteLine($"Menu test: {size}, row: {menu.Items[0].Height}");
             Console.WriteLine("OK");
