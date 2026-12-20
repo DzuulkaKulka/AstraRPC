@@ -26,7 +26,7 @@ sealed partial class Studio
         {
             var g=e.Graphics;
             g.Clear(Parent?.BackColor??Bg);
-            Round(g,new RectangleF(1,1,Width-2,Height-2),Radius*DeviceDpi/96f,BackColor,ContainsFocus&&Radius<12?Accent:Edge);
+            Round(g,new RectangleF(1,1,Width-2,Height-2),Radius*DeviceDpi/96f,BackColor,ContainsFocus?Accent:Edge);
         }
     }
 
@@ -43,11 +43,19 @@ sealed partial class Studio
         {
             var g=e.Graphics;
             var scale=DeviceDpi/96f;
-            g.Clear(Parent?.BackColor??Bg);
+            if(Parent is Skyline sky)
+            {
+                var saved=g.Save();
+                g.TranslateTransform(-Left,-Top);
+                g.ScaleTransform(sky.Width/636f,sky.Height/96f);
+                Landscape(g,636,96,Bg);
+                g.Restore(saved);
+            }
+            else g.Clear(Parent?.BackColor??Bg);
             bool hover=Enabled&&ClientRectangle.Contains(PointToClient(MousePosition));
             var color=hover ? ControlPaint.Light(BackColor,.10f) : BackColor;
             if(hover && MouseButtons==MouseButtons.Left)color=ControlPaint.Dark(color,.08f);
-            Round(g,new RectangleF(1,1,Width-2,Height-2),Math.Min(Height/2-2,10*scale),color,
+            Round(g,new RectangleF(1,1,Width-2,Height-2),Height/2f-1,color,
                 Focused&&ShowFocusCues ? Accent : Selector ? Edge : null);
             var textBounds=ClientRectangle;
             if(Selector)textBounds.Inflate(-(int)(12*scale),0);
@@ -162,13 +170,7 @@ sealed partial class Studio
         public AppMark() { DoubleBuffered=true; }
         protected override void OnPaint(PaintEventArgs e)
         {
-            int i=Array.IndexOf(Settings.Apps,Text);
-            if(i<0)return;
-            var g=e.Graphics;
-            Round(g,new RectangleF(1,1,Width-2,Height-2),Width*.29f,Color.FromArgb(37,Colors[i]));
-            using var f=Face(i==0?9:13,true);
-            TextRenderer.DrawText(g,Glyphs[i],f,ClientRectangle,Colors[i],
-                TextFormatFlags.HorizontalCenter|TextFormatFlags.VerticalCenter|TextFormatFlags.NoPadding);
+            DrawLogo(e.Graphics,Text,0,0,Width);
         }
         protected override void OnTextChanged(EventArgs e){base.OnTextChanged(e);Invalidate();}
     }

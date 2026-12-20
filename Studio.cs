@@ -24,7 +24,7 @@ sealed partial class Studio : Form
     readonly Picker card = new(), source = new();
     readonly TextBox details = new(), state = new();
     readonly Button[] chips = new Button[7];
-    readonly Label note, warning;
+    readonly Label warning;
     readonly Panel preview;
     readonly Button back, save;
     TextBox field;
@@ -54,7 +54,7 @@ sealed partial class Studio : Form
     {
         c.Text=text; c.Font=Face(10,true); c.Checked=value; c.Cursor=Cursors.Hand;
         c.ForeColor=Light; c.FlatStyle=FlatStyle.Standard;
-        At(p,c,24,y,442,30);
+        At(p,c,0,y,550,34);
         c.CheckedChanged+=(_,_)=>RefreshPreview();
     }
 
@@ -80,36 +80,32 @@ sealed partial class Studio : Form
         Text=setup ? "Set up AstraRPC" : "AstraRPC · Activity studio";
         StartPosition=FormStartPosition.CenterScreen;
         Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath);
-        ClientSize=new Size(918,622);
-        Caption(this,"✦",24,10,44,50,23,true,Accent).MouseDown+=DragWindow;
-        Caption(this,"AstraRPC",68,13,140,44,16,true).MouseDown+=DragWindow;
-        Caption(this,setup?" /   Setup":" /   Activity studio",177,16,268,40,11,false,Muted).MouseDown+=DragWindow;
-        var min=ActionButton(this,"−",814,16,36,35,()=>WindowState=FormWindowState.Minimized);
-        var close=ActionButton(this,"×",856,16,36,35,Close);
-        foreach(var b in new[]{min,close}) {b.BackColor=Surface;b.Font=Face(14);}
+        ClientSize=new Size(636,710);
+        var mast=At(this,new Skyline(),0,0,636,96);
+        mast.MouseDown+=DragWindow;
+        var min=ActionButton(mast,"−",540,14,34,34,()=>WindowState=FormWindowState.Minimized);
+        var close=ActionButton(mast,"×",582,14,34,34,Close);
+        foreach(var b in new[]{min,close}) {b.BackColor=Color.FromArgb(32,31,56);b.Font=Face(14);MakeRound(b,17);}
         min.AccessibleName="Minimize";close.AccessibleName="Close";
-        string[] labels=["App priority","Activity editor","Privacy & login"];
+        string[] labels=["App priority","Activity","Privacy & login"];
         for(int i=0;i<3;i++)
         {
             int index=i;
-            tabs[i]=ActionButton(this,$"0{i+1}    {labels[i]}",24+i*166,70,158,38,()=>Navigate(index));
-            pages[i]=At(this,new Sheet{BackColor=Surface},24,120,490,424);
+            var tab=At(this,new StepTab {Text=labels[i]},42+i*184,96,184,46);
+            tab.Click+=(_,_)=>Navigate(index);
+            tabs[i]=tab;
+            pages[i]=At(this,new Panel{BackColor=Bg},42,157,552,470);
         }
         BuildPriority(pages[0]);
         BuildEditor(pages[1]);
         BuildPrivacy(pages[2]);
-        var right=At(this,new Sheet{BackColor=Surface},532,120,362,424);
-        Caption(right,"Discord preview",20,10,192,42,13,true);
-        Caption(right,"SAMPLE DATA",242,13,116,36,9,true,Green);
-        preview=At(right,new Panel{BackColor=Color.FromArgb(33,33,38)},18,60,326,268);
+        preview=At(pages[1],new PreviewPanel(),14,0,524,196);
         preview.Paint+=DrawCard;
-        preview.Resize+=(_,_)=>ClipPreview();
-        ClipPreview();
-        note=Caption(right,"",20,332,322,78,9.5f,false,Muted);
-        warning=Caption(this,"",24,550,550,64,9.5f,false,Muted);
-        back=ActionButton(this,"Back",600,563,104,40,()=>Navigate(page-1));
-        save=ActionButton(this,"Save changes",716,563,178,40,Commit);
-        save.BackColor=Accent;save.ForeColor=Bg;save.Font=Face(10.5f,true);
+        warning=Caption(this,"",40,634,270,66,9.5f,false,Muted);
+        back=ActionButton(this,"Back",316,644,90,46,()=>Navigate(page-1));
+        back.BackColor=Bg;
+        save=ActionButton(this,"Save changes",418,644,176,46,Commit);
+        save.BackColor=Accent;save.ForeColor=Bg;save.Font=Face(11,true);
         ready=true;
         Navigate(setup?0:1);
         ResumeLayout(true);
@@ -118,35 +114,32 @@ sealed partial class Studio : Form
             Size=new Size(Math.Min(Width,screen.Width),Math.Min(Height,screen.Height));
     }
 
-    void ClipPreview()
+    protected override void OnSizeChanged(EventArgs e)
     {
-        using var shape=new GraphicsPath();
-        shape.AddRoundedRectangle(new RectangleF(0,0,preview.Width,preview.Height),new SizeF(28,28));
-        var old=preview.Region;
-        preview.Region=new Region(shape);
-        old?.Dispose();
+        base.OnSizeChanged(e);
+        if(Width>60&&Height>60)MakeRound(this,26);
     }
 
     void BuildPriority(Control p)
     {
-        Caption(p,"Which app goes first?",22,10,450,38,15,true);
-        Caption(p,"Move an app up to give it priority when several are open.",22,48,450,26,9.5f,false,Muted);
+        Caption(p,"Choose your priority",0,0,544,42,19,true);
+        Caption(p,"Move an app up to show it first when several are open.",1,43,544,28,10.5f,false,Muted);
         for (int i=0;i<order.Length;i++)
         {
             int index=i;
-            int y=84+i*42;
-            Caption(p,$"{i+1:00}",24,y,36,34,10,true,Accent);
-            marks[i]=At(p,new AppMark{Text=order[i]},60,y+1,32,32);
-            names[i]=Caption(p,order[i],102,y,248,34,10.5f,true);
-            var up=ActionButton(p,"↑",371,y,42,32,()=>Shift(index,-1));
-            var down=ActionButton(p,"↓",421,y,42,32,()=>Shift(index,1));
+            int y=84+i*49;
+            Caption(p,$"{i+1:00}",2,y,36,38,10,false,Muted);
+            marks[i]=At(p,new AppMark{Text=order[i]},42,y,38,38);
+            names[i]=Caption(p,order[i],94,y,275,38,11.5f,true);
+            var up=ActionButton(p,"↑",464,y,38,38,()=>Shift(index,-1));
+            var down=ActionButton(p,"↓",512,y,38,38,()=>Shift(index,1));
             up.Enabled=i>0;down.Enabled=i<order.Length-1;
             up.AccessibleName="Move row "+(i+1)+" up"; down.AccessibleName="Move row "+(i+1)+" down";
         }
-        Switch(p,custom,"Use this order",304,initial.Order!=null);
+        Switch(p,custom,"Use this order",337,initial.Order!=null);
         custom.CheckedChanged+=(_,_)=>{reordered=true; RefreshPreview();};
-        Switch(p,both,"Show Codex and Claude together",341,initial.Both);
-        Switch(p,separate,"Use separate Discord cards",378,initial.Separate);
+        Switch(p,both,"Show Codex and Claude together",382,initial.Both);
+        Switch(p,separate,"Use separate Discord cards",427,initial.Separate);
     }
 
     void Shift(int i,int delta)
@@ -159,21 +152,21 @@ sealed partial class Studio : Form
 
     void BuildEditor(Control p)
     {
-        Caption(p,"Design your activity",22,10,300,38,15,true);
-        ActionButton(p,"Reset card",356,16,110,30,()=>{templates.Remove(Key);LoadCard();});
+        var reset=ActionButton(p,"Reset card",428,209,111,38,()=>{templates.Remove(Key);LoadCard();});
+        reset.BackColor=Bg;reset.ForeColor=Accent;
         card.Add(Settings.Apps);
         card.Add("Codex + Claude Code");
         card.AccessibleName="Card";source.AccessibleName="Placeholder source";
         source.Add("Codex","Claude Code");source.SelectedIndex=0;
-        At(p,card,24,55,442,36);
+        At(p,card,13,209,388,38);
         foreach (var t in new[]{details,state})
         {
-            int y=t==details?94:157;
+            int y=t==details?259:312;
             t.AccessibleName=t==details?"First line":"Second line";
-            Caption(p,t.AccessibleName,22,y,400,24,9,true,Muted);
-            var inset=At(p,new Sheet{BackColor=Bg,Radius=9},24,y+26,442,33);
-            t.BorderStyle=BorderStyle.None;t.Font=new Font("Consolas",11);t.MaxLength=256;t.ForeColor=Light;t.BackColor=Bg;
-            At(inset,t,11,7,420,21);
+            var inset=At(p,new Sheet{BackColor=Surface,Radius=17},13,y,526,45);
+            Caption(inset,t==details?"Line 1":"Line 2",14,6,66,31,9.5f,true,Muted);
+            t.BorderStyle=BorderStyle.None;t.Font=new Font("Consolas",11);t.MaxLength=256;t.ForeColor=Light;t.BackColor=Surface;
+            At(inset,t,83,13,425,22);
             t.Enter+=(_,_)=>inset.Invalidate();t.Leave+=(_,_)=>inset.Invalidate();
             t.Enter+=(_,_)=>field=t;
             t.TextChanged+=(_,_)=>{
@@ -182,49 +175,50 @@ sealed partial class Studio : Form
                 RefreshPreview();
             };
         }
-        Caption(p,"Insert a field",22,227,190,32,10,true);
-        At(p,source,290,230,176,29);
+        Caption(p,"Insert a field",13,367,200,34,10,true);
+        At(p,source,362,367,175,34);
         string[] keys=["app","model","project","limit","remaining","reset","default"];
         for(int i=0;i<keys.Length;i++)
         {
             int k=i;
-            int w=i<4?106:144;
-            chips[i]=ActionButton(p,"{"+keys[i]+"}",24+(i<4?i*112:(i-4)*149),270+i/4*38,w,32,()=>{
+            int[] widths=[48,66,77,59,96,63,78];
+            int x=13+widths.Take(i).Sum()+i*6;
+            chips[i]=ActionButton(p,"{"+keys[i]+"}",x,413,widths[i],34,()=>{
                 var token=keys[k];
                 if(Key=="Combined" && token!="default") token=(source.SelectedIndex==0?"codex.":"claude.")+token;
                 field.Focus();
                 if(field.Text=="{default}")field.SelectAll();
                 field.SelectedText="{"+token+"}";
             });
-            chips[i].ForeColor=Accent;
+            chips[i].ForeColor=Accent;chips[i].Font=Face(9);
         }
-        Caption(p,"Click a line, then a field. {default} restores the built-in text. Missing or private fields stay empty. Custom text is public.",22,347,444,62,9.5f,false,Muted);
         card.SelectedIndexChanged+=(_,_)=>LoadCard();
         card.SelectedIndex=0;
     }
 
     void BuildPrivacy(Control p)
     {
-        Caption(p,"Privacy & login",22,10,450,38,15,true);
-        Switch(p,startup,"Start with Windows",53,originalStartup);
-        Caption(p,"Run silently in the system tray when you sign in.",22,81,434,25,9.5f,false,Muted);
-        Switch(p,project,"Show project name",119,initial.Project);
-        Caption(p,"Only the folder name is shared.",22,147,434,25,9.5f,false,Muted);
-        Switch(p,limit,"Show 5-hour usage",185,initial.Limit);
-        Caption(p,"Includes remaining quota and reset time.",22,213,434,25,9.5f,false,Muted);
-        Switch(p,idle,"Hide when idle",251,initial.Idle);
-        Caption(p,"Minutes without mouse or keyboard input",22,285,300,32,9.5f,false,Muted);
+        Caption(p,"Make it yours",0,0,548,42,19,true);
+        Caption(p,"Choose when AstraRPC runs and what others can see.",1,43,546,28,10.5f,false,Muted);
+        Switch(p,startup,"Start with Windows",88,originalStartup);
+        Caption(p,"Run silently in the system tray when you sign in.",1,119,490,24,10,false,Muted);
+        Switch(p,project,"Show project name",157,initial.Project);
+        Caption(p,"Only the folder name is shared.",1,188,490,24,10,false,Muted);
+        Switch(p,limit,"Show 5-hour usage",226,initial.Limit);
+        Caption(p,"Includes remaining quota and reset time.",1,257,490,24,10,false,Muted);
+        Switch(p,idle,"Hide when idle",295,initial.Idle);
+        Caption(p,"Minutes without mouse or keyboard input",1,332,350,34,10,false,Muted);
         minutes.Text=initial.Minutes.ToString();minutes.AccessibleName="Idle minutes";
         minutes.BackColor=Bg;minutes.ForeColor=Light;
-        var counter=At(p,new Sheet {BackColor=Bg,Radius=10},365,286,60,32);
+        var counter=At(p,new Sheet {BackColor=Bg,Radius=17},441,332,62,34);
         At(counter,minutes,6,6,48,20);
         minutes.KeyPress+=(_,e)=>e.Handled=!char.IsControl(e.KeyChar)&&!char.IsAsciiDigit(e.KeyChar);
-        var less=ActionButton(p,"−",326,286,34,32,()=>Adjust(-1));
-        var more=ActionButton(p,"+",430,286,34,32,()=>Adjust(1));
+        var less=ActionButton(p,"−",397,332,36,34,()=>Adjust(-1));
+        var more=ActionButton(p,"+",511,332,36,34,()=>Adjust(1));
         less.Enabled=more.Enabled=idle.Checked;
         idle.CheckedChanged+=(_,_)=>less.Enabled=more.Enabled=idle.Checked;
-        Switch(p,pause,"Pause all activity",342,initial.Paused);
-        Caption(p,"Hide every card until you turn sharing back on.",22,370,430,25,9.5f,false,Muted);
+        Switch(p,pause,"Pause all activity",388,initial.Paused);
+        Caption(p,"Hide every card until you turn sharing back on.",1,419,490,24,9.5f,false,Muted);
     }
 
     int TimeoutMinutes => int.TryParse(minutes.Text,out var value)?Math.Clamp(value,1,240):initial.Minutes;
@@ -245,8 +239,8 @@ sealed partial class Studio : Form
         for(int i=0;i<3;i++)
         {
             pages[i].Visible=i==index;
-            tabs[i].BackColor=i==index?Color.FromArgb(63,49,102):Surface;
-            tabs[i].ForeColor=i==index?Accent:Muted;
+            ((StepTab)tabs[i]).Selected=i==index;
+            tabs[i].Invalidate();
         }
         back.Visible=index>0;
         save.Text=wizard?(page==2?(installResult!=null?"Install AstraRPC":"Finish setup"):"Continue  →"):"Save changes";
@@ -272,13 +266,11 @@ sealed partial class Studio : Form
             card.SelectedIndex=draft.Both && !draft.Separate && top is ("Codex" or "Claude Code")
                 ? Settings.Apps.Length : Array.IndexOf(Settings.Apps,top);
         }
-        note.Text=draft.Paused?"Sharing is paused. This preview stays private.":
-            Key=="Combined" && (!draft.Both || draft.Separate)?"Select a shared card on the priority tab to use this template.":
-            "Sample values only. Discord controls the app icon and title. Your draft stays private until you save.";
-        warning.Text=page==0?(draft.Preferred!=null?"Priority override: "+draft.Preferred+". Moving a row clears it.":
-            draft.Order==null?"Automatic priority favors Codex and Claude Code.":"The highest running app in the list takes priority."):
-            "Changes apply to your Discord activity after saving.";
-        if(page==2 && installResult!=null)warning.Text="Installs for your account. You can change these settings later.";
+        warning.Text=page switch {
+            0=>draft.Preferred!=null?"Overriding priority with "+draft.Preferred+".":draft.Order==null?"Automatic priority is on.":"Your custom order is active.",
+            1=>draft.Paused?"Sharing is paused.":Key=="Combined"&&(!draft.Both||draft.Separate)?"The shared card is disabled.":"Preview uses sample data.\nText you type will be public.",
+            _=>startup.Checked?"Starts when you sign in.":"Launch manually from Start."
+        };
         warning.ForeColor=Muted;
         preview.Invalidate();
     }
@@ -292,41 +284,6 @@ sealed partial class Studio : Form
             "Combined"=>[a,b],"Codex"=>[a],"Claude Code"=>[b],"ChatGPT"=>[new(Key,default)],_=>[new(Key,default,"Orbit")]
         };
         return (Draft() with { Separate=false }).Render(items).Single();
-    }
-
-    void DrawCard(object? sender,PaintEventArgs e)
-    {
-        var c=Sample();var g=e.Graphics;
-        g.ScaleTransform(preview.Width/326f,preview.Height/268f);
-        g.SmoothingMode=SmoothingMode.AntiAlias;
-        void Draw(string value,float size,float x,float y,float width,Color color,bool bold=false)
-        {
-            using var f=new Font("Segoe UI",size,bold?FontStyle.Bold:FontStyle.Regular,GraphicsUnit.Pixel);
-            using var brush=new SolidBrush(color);
-            using var format=new StringFormat{Trimming=StringTrimming.EllipsisCharacter,FormatFlags=StringFormatFlags.NoWrap};
-            g.DrawString(value,f,brush,new RectangleF(x,y,width,size*1.65f),format);
-        }
-        using var sky=new LinearGradientBrush(new Rectangle(0,0,326,75),Color.FromArgb(41,32,82),Color.FromArgb(164,132,246),20f);
-        g.FillRectangle(sky,0,0,326,75);
-        using var pen=new Pen(Color.FromArgb(110,235,230,255));
-        var saved=g.Save();g.RotateTransform(-12);g.DrawEllipse(pen,-44,57,410,39);g.Restore(saved);
-        Draw("✦",32,238,8,66,Light);
-        Draw("✦",14,170,33,36,Accent);
-        Draw("✦",10,289,12,24,Green);
-        using var baseBrush=new SolidBrush(Bg);
-        g.FillEllipse(baseBrush,16,45,58,58);Draw("✦",34,27,52,48,Accent);
-        using var dot=new SolidBrush(Green);g.FillEllipse(dot,59,86,14,14);
-        Draw("Your profile",15,83,81,220,Light,true);
-        using var box=new SolidBrush(Color.FromArgb(46,46,54));
-        Round(g,new RectangleF(12,116,302,140),12,box.Color);
-        Draw("Playing",13,23,125,240,Light,true);
-        using var tile=new SolidBrush(c.App=="Claude Code"?Color.FromArgb(196,102,72):Color.FromArgb(104,88,223));
-        g.FillEllipse(tile,23,163,53,53);
-        Draw(c.App=="Codex"?">_":c.App[..1],21,35,173,46,Light,true);
-        Draw(c.App,16,85,150,220,Light,true);
-        Draw(c.Details,12,83,176,228,Light);
-        Draw(c.State??"",12,83,197,228,Light);
-        Draw("◷  12:48",13,85,222,210,Green,true);
     }
 
     void Commit()

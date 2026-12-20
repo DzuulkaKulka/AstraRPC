@@ -38,7 +38,7 @@ On Windows, the command opens a native three-step installer. Keep PowerShell ope
 
 AstraRPC starts immediately after installation. With **Start with Windows** enabled, it runs in the tray each time you sign in. Otherwise, open **AstraRPC** from Start whenever you want it. The Windows app uses no browser or local web server. To update, save any open drafts and run the same command again.
 
-![Windows setup wizard with app priority and Discord preview](assets/setup.png)
+![Windows setup wizard with app priority and sharing options](assets/setup.png)
 
 If your system blocks a script, inspect the release and your device policy before proceeding. Downloading the archive manually also lets you run `Install.ps1` or `bash install.sh` from the extracted directory. Use `-SkipClaude` on Windows or `--skip-claude` on Unix to leave Claude Code settings untouched.
 
