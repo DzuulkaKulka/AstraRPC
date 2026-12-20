@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 set -euo pipefail
 umask 077
-version=v1.0.0
+version=v1.1.0
 case "$(uname -s)-$(uname -m)" in
-    Linux-x86_64) rid=linux-x64; hash=09915490f153a2553ac618eb9c2da4d07e32f17b1b5335dd273438884a76184a ;;
-    Darwin-arm64) rid=osx-arm64; hash=a2124d72ef924c9cffb9369c11be96f7bc7a1f3d305fceba1e62febe6c47eb73 ;;
-    Darwin-x86_64) rid=osx-x64; hash=7610f7860488bef6f232b9909b82c05ff3f361977609ee13ffbb6f99b3ffffe0 ;;
+    Linux-x86_64) rid=linux-x64; hash=199fee07fa12f5871d46d9814b402c050f9e313dbe010d0102acd676531be954 ;;
+    Darwin-arm64) rid=osx-arm64; hash=66d33afbc15449de97d4d443bb341e8ae86bd662d844010b4e0c2e618fb0a896 ;;
+    Darwin-x86_64) rid=osx-x64; hash=9af87c0281ea83e41351ba7116e648b84c4abe76c0afc0da6186502814c3e795 ;;
     *) echo 'Supported builds: Linux x64 and macOS Intel or Apple Silicon.' >&2; exit 1 ;;
 esac
 [[ $EUID -ne 0 ]] || { echo 'Run without sudo.' >&2; exit 1; }

@@ -5,8 +5,8 @@
     if (![Environment]::Is64BitOperatingSystem -or $env:OS -ne 'Windows_NT') {
         throw 'AstraRPC needs 64-bit Windows.'
     }
-    $version = 'v1.0.0'
-    $expected = '05eab0be0dd84ce07faa43d34f0c5e92c203a08e64c9446373edffd1e842a372'
+    $version = 'v1.1.0'
+    $expected = 'c7f2b03fcabc7b1e50d37c882af958a98125219e4ac93a0a739df1d7e5faf17c'
     $folder = Join-Path ([IO.Path]::GetTempPath()) ('AstraRPC-' + [guid]::NewGuid().ToString('N'))
     New-Item -ItemType Directory -Path $folder | Out-Null
     $archive = Join-Path $folder 'AstraRPC-win-x64.zip'
@@ -19,7 +19,6 @@
     Push-Location
     try { & (Join-Path $folder 'Install.ps1') }
     finally { Pop-Location }
-    Write-Host 'Open Activity studio from the purple star in the system tray.'
     foreach ($name in 'AstraRPC-win-x64.zip','AstraRPC.exe','Install.ps1') {
         Remove-Item -LiteralPath (Join-Path $folder $name)
     }
