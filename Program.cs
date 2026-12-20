@@ -5,6 +5,12 @@ static class Program
     [STAThread]
     static int Main(string[] args)
     {
+        if (args is ["--install",var result])
+        {
+            ApplicationConfiguration.Initialize();
+            using var installer = new Studio(Settings.Read(),true,result);
+            return installer.ShowDialog() == DialogResult.OK ? 0 : 2;
+        }
         Directory.CreateDirectory(Sessions.Store);
         if (args.Contains("--claude"))
         {
@@ -44,7 +50,6 @@ sealed class Tray : ApplicationContext
     readonly ContextMenuStrip menu = new();
     readonly MenuSummary summary = new();
     readonly System.Windows.Forms.Timer timer = new() {Interval=8000};
-    const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
     bool working, closing, pending;
     string? lastStatus;
 
@@ -90,12 +95,9 @@ sealed class Tray : ApplicationContext
         Option("Show project name",s => s.Project,(s,v) => s with {Project=v});
         Option("Hide when idle",s => s.Idle,(s,v) => s with {Idle=v});
         Option("Pause activity",s => s.Paused,(s,v) => s with {Paused=v});
-        using var run = Registry.CurrentUser.OpenSubKey(RunKey);
-        Toggle("Start with Windows",run?.GetValue("AstraRPC") != null,v => {
-            using var key = Registry.CurrentUser.CreateSubKey(RunKey);
-            if (v) key.SetValue("AstraRPC", "\"" + Application.ExecutablePath + "\"");
-            else key.DeleteValue("AstraRPC",false);
-        });
+        Toggle("Start with Windows",Startup.Enabled,Startup.Set);
+        var startup=(ToolStripMenuItem)menu.Items[menu.Items.Count-1];
+        menu.Opening+=(_,_)=>startup.Checked=Startup.Enabled;
         menu.Items.Add("Quit",null,(_,_) => ExitThread());
         icon.Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath) ?? SystemIcons.Application;
         icon.ContextMenuStrip = menu;

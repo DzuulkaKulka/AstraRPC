@@ -34,7 +34,11 @@ bash -c "$(curl -fsSL https://raw.githubusercontent.com/DzuulkaKulka/AstraRPC/ma
 
 These commands run a remote script. You can inspect [get.ps1](get.ps1) or [get.sh](get.sh) first. The script downloads the matching [standalone release](https://github.com/DzuulkaKulka/AstraRPC/releases/latest), checks its SHA-256 digest, and starts the installer. Use a normal desktop session without `sudo`. Linux requires glibc and the standard system libraries used by .NET. On macOS and Linux, keep the terminal open until you save.
 
-On Windows, the installer opens a native three-step setup window in AstraRPC. No browser, web server, or listening port is involved. **Activity stays hidden until you save on first install.** The app then starts at login. To update, run the same command again. Save any open drafts first.
+On Windows, the command opens a native three-step installer. Keep PowerShell open, pick your app order and activity layout, then choose **Start with Windows** under **Privacy & login**. It starts off on a new installation and reflects your current choice when upgrading. Click **Install AstraRPC** to apply your choices. Closing the wizard before that leaves the installed version unchanged.
+
+AstraRPC starts immediately after installation. With **Start with Windows** enabled, it runs in the tray each time you sign in. Otherwise, open **AstraRPC** from Start whenever you want it. The Windows app uses no browser or local web server. To update, save any open drafts and run the same command again.
+
+![Windows setup wizard with app priority and Discord preview](assets/setup.png)
 
 If your system blocks a script, inspect the release and your device policy before proceeding. Downloading the archive manually also lets you run `Install.ps1` or `bash install.sh` from the extracted directory. Use `-SkipClaude` on Windows or `--skip-claude` on Unix to leave Claude Code settings untouched.
 
@@ -57,14 +61,14 @@ Show me how to reopen the editor and pause sharing.
 
 | Platform | Reopen the editor |
 | --- | --- |
-| Windows | Double-click the purple star in the system tray or right-click it → **Activity studio** |
+| Windows | Open AstraRPC from Start, double-click the purple tray icon, or right-click it → **Activity studio** |
 | macOS and Linux | Run `~/.local/bin/astrarpc --settings` in Terminal |
 
-The preview uses sample data. On Windows, closing the window leaves the tray app running. Open it again at any time, or run `AstraRPC.exe --setup` to revisit the wizard. On Linux and macOS, the editor opens in your browser on a temporary local address and closes after saving or after 30 minutes. Settings take effect within about eight seconds.
+The preview uses sample data. On Windows, closing Activity studio leaves the tray app running. On Linux and macOS, the installer configures a login service and the editor opens in your browser on a temporary local address. That session closes after saving or after 30 minutes. Settings take effect within about eight seconds.
 
 1. **App priority** — Move apps up or down. The highest available app wins. Turn off **Use this order** for automatic selection. On Windows, **Priority override** selects an app until you choose **Use saved order** or change the order in the editor.
 2. **Activity editor** — Pick an app or the combined Codex + Claude card. Edit either line, insert fields at the cursor and preview the result. Discord controls the app title and icon. **Reset this card** restores the built-in layout.
-3. **Privacy & idle** — Toggle project names, five-hour usage, idle hiding, or pause all activity. New installations hide project names. Upgrades keep your previous choices.
+3. **Privacy & login** on Windows or **Privacy & idle** on Unix — Toggle project names, five-hour usage, idle hiding, or pause all activity. New installations hide project names. Upgrades keep your previous choices.
 
 **Hide when idle** is off by default. Choose 1–240 minutes without keyboard or pointer input. Activity returns on the next scan after you resume. Windows and macOS use native idle timers. Linux uses GNOME Mutter over `gdbus` or `xprintidle` on X11. If your desktop does not report idle time, use **Pause all activity** instead.
 
@@ -145,7 +149,7 @@ Only source builds require the .NET 10 SDK. Clone this repository, open its root
 
 ## Uninstall
 
-- **Windows** — Disable **Start with Windows**, quit from the tray, then remove the AstraRPC folder under Local AppData.
+- **Windows** — Disable **Start with Windows**, quit from the tray, then remove the AstraRPC folder under Local AppData and the AstraRPC shortcut from your Start menu.
 - **Linux** — Run `systemctl --user disable --now astrarpc`, remove `~/.config/systemd/user/astrarpc.service`, then run `systemctl --user daemon-reload`.
 - **macOS** — Run `launchctl bootout "gui/$(id -u)/io.github.dzuulkakulka.astrarpc"` and remove `~/Library/LaunchAgents/io.github.dzuulkakulka.astrarpc.plist`.
 
