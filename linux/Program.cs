@@ -119,7 +119,7 @@ static class Program
                     return cards.Length == 0 ? 1 : 0;
                 case ["--run"]: await Run(); break;
                 default:
-                    Console.WriteLine("astrarpc --settings | --status | --check | --set idle|project|limit|both|separate|paused on|off | --set preferred auto|Codex|'Claude Code'|Cursor|Antigravity|ChatGPT");
+                    Console.WriteLine("astrarpc --settings | --status | --check | --set idle|project|limit|both|separate|paused on|off | --set preferred auto|Codex|'Claude Code'|Cursor|Antigravity|ChatGPT|OpenBot");
                     return args.Length == 0 || args is ["--help"] ? 0 : 2;
             }
             return 0;

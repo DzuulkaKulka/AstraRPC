@@ -71,6 +71,15 @@ static class Tests
             if (Settings.Parse(System.Text.Json.JsonSerializer.Serialize(custom)).Render([astra]).Single()!=sample) return 29;
             var pair = new Settings(Templates:new() { ["Combined"]=new("{codex.model}","{claude.model} · {claude.limit}") });
             if (pair.Render([astra,second]).Single().State!="Sonnet · 12%") return 30;
+            var old=Settings.Parse("""{"Order":["Cursor","Codex","Claude Code","ChatGPT","Antigravity"]}""");
+            if(old.Order?.First()!="Cursor" || old.Order.Last()!="OpenBot")return 31;
+            var bot=OpenBot.Detect(DateTime.UtcNow,path);
+            if(bot.Model!=null || old.Render([bot]).Single().Details!="OpenBot")return 32;
+            if(OpenBot.SafeModel("sk-secret")!=null || OpenBot.SafeModel("openai/gpt-4.1")!="gpt-4.1")return 33;
+            bot=bot with {Model="gpt-6.3-astra",OtherModels=["claude-sonnet-5-5"]};
+            if(old.Render([bot]).Single().State!="GPT 6.3 Astra · Claude Sonnet 5.5")return 34;
+            if(Sessions.SelectActivities([bot,astra],null,"OpenBot",true).Single()!=bot)return 35;
+            if(Sessions.SelectActivities([bot,astra],null,"OpenBot",true,old.Order).Single()!=astra)return 36;
 #if WINDOWS
             using var menu = new ContextMenuStrip();
             var summary = new MenuSummary();

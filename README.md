@@ -110,6 +110,11 @@ Missing or disabled fields expand to empty text. Surrounding words you type are 
 | Claude Code | Session records, logs and [status line](https://code.claude.com/docs/en/statusline) | Project, model and usage when supplied |
 | Cursor and Antigravity | Running process, Windows window title | App name, project on Windows when the title includes it |
 | ChatGPT | Desktop process | App name |
+| OpenBot | Desktop process and local usage metadata | Up to three recent AI models |
+
+Select **OpenBot** in Activity studio and use `{model}` for the model list. To give it priority over Codex and Claude Code, move it to the top and enable **Use this order**. Existing priority lists keep their order and add OpenBot last.
+
+While OpenBot is open, AstraRPC queries only agent IDs, model IDs and timestamps in the two usage tables of OpenBot's local `openbot.db` through the system SQLite library in read-only mode. It shows the latest recognized model per agent from the last 15 minutes of the current run. A recent model may have already finished responding. If no data is available, the default card shows only OpenBot. No prompts, agent names or project titles are used. The [generic RichPresence registration](https://discord.com/api/v10/oauth2/applications/1054951789318909972/rpc) supplies the Discord header. OpenBot appears in the details line.
 
 Browser tabs are not monitored. Background processes can stay alive after a window closes. On macOS, a CLI running solely as `node` may not be recognized. Automatic mode favors Codex and Claude Code, then the focused app on Windows and recent session activity.
 

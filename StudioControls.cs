@@ -161,9 +161,9 @@ sealed partial class Studio
         }
     }
 
-    static readonly string[] Glyphs=[">_","✴","◎","◩","△"];
+    static readonly string[] Glyphs=[">_","✴","◎","◩","△","◉"];
     static readonly Color[] Colors=[Color.FromArgb(129,125,255),Color.FromArgb(245,150,106),
-        Green,Color.FromArgb(208,206,227),Color.FromArgb(110,187,255)];
+        Green,Color.FromArgb(208,206,227),Color.FromArgb(110,187,255),Accent];
 
     sealed class AppMark : Control
     {

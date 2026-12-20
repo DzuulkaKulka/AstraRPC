@@ -12,12 +12,12 @@ sealed partial class Studio : Form
     readonly Dictionary<string,Template> templates;
     readonly bool wizard;
     readonly string? installResult;
-    readonly AppMark[] marks=new AppMark[5];
+    readonly AppMark[] marks=new AppMark[Settings.Apps.Length];
     readonly ToggleSwitch startup=new();
     readonly bool originalStartup;
     readonly Panel[] pages = new Panel[3];
     readonly Button[] tabs = new Button[3];
-    readonly Label[] names = new Label[5];
+    readonly Label[] names = new Label[Settings.Apps.Length];
     readonly ToggleSwitch custom = new(), both = new(), separate = new(), project = new(),
         limit = new(), idle = new(), pause = new();
     readonly TextBox minutes = new() { MaxLength=3, BorderStyle=BorderStyle.None, TextAlign=HorizontalAlignment.Center };
@@ -127,7 +127,7 @@ sealed partial class Studio : Form
         for (int i=0;i<order.Length;i++)
         {
             int index=i;
-            int y=84+i*49;
+            int y=74+i*43;
             Caption(p,$"{i+1:00}",2,y,36,38,10,false,Muted);
             marks[i]=At(p,new AppMark{Text=order[i]},42,y,38,38);
             names[i]=Caption(p,order[i],94,y,275,38,11.5f,true);
@@ -281,6 +281,7 @@ sealed partial class Studio : Form
         var a=new Presence("Codex",default,"Orbit","gpt-6.3-astra",42,reset);
         var b=new Presence("Claude Code",default,"Nova","claude-sonnet-5-5",27,reset);
         Presence[] items=Key switch {
+            "OpenBot"=>[new(Key,default,Model:"gpt-6.3-astra"){OtherModels=["claude-sonnet-5-5"]}],
             "Combined"=>[a,b],"Codex"=>[a],"Claude Code"=>[b],"ChatGPT"=>[new(Key,default)],_=>[new(Key,default,"Orbit")]
         };
         return (Draft() with { Separate=false }).Render(items).Single();

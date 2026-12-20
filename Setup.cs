@@ -55,6 +55,7 @@ static class Setup
             var codex = new Presence("Codex",default,"Orbit","gpt-6.3-astra",42,reset);
             var claude = new Presence("Claude Code",default,"Nova","claude-sonnet-5-5",27,reset);
             Presence[] sample = app switch {
+                "OpenBot"=>[new(app,default,Model:"gpt-6.3-astra"){OtherModels=["claude-sonnet-5-5"]}],
                 "Combined" => [codex,claude], "Codex" => [codex], "Claude Code" => [claude],
                 "ChatGPT" => [new(app,default)], _ => [new(app,default,"Orbit")]
             };

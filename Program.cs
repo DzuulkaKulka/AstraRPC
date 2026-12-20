@@ -21,7 +21,9 @@ static class Program
         if (args.Contains("--check"))
         {
             var settings = Settings.Read() with { Project=false };
+            if(args is ["--check","OpenBot"])settings=settings with {Preferred="OpenBot"};
             var items = settings.Detect();
+            if(args is ["--check","OpenBot"])items=items.Where(i=>i.App=="OpenBot").ToArray();
             foreach (var card in settings.Render(items))
                 Console.WriteLine(card.Details + (card.State == null ? "" : " | " + card.State));
             return items.Length == 0 ? 1 : 0;

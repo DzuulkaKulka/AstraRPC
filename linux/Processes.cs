@@ -50,6 +50,7 @@ static partial class Sessions
         var apps = new List<Presence>();
         var claude = new HashSet<int>();
         var codex = new List<DateTime>();
+        DateTime? openBot=null;
         foreach (var process in Process.GetProcesses())
         using (process)
         {
@@ -59,6 +60,11 @@ static partial class Sessions
                 var name = mac == null ? AppName(process) : mac.GetValueOrDefault(process.Id);
                 if (name == "codex") codex.Add(process.StartTime.ToUniversalTime());
                 else if (name == "claude") claude.Add(process.Id);
+                else if (name=="openbot")
+                {
+                    var started=process.StartTime.ToUniversalTime();
+                    if(openBot==null || started<openBot)openBot=started;
+                }
                 else if (name is "cursor" or "antigravity" or "chatgpt")
                 {
                     var app = Presence.Ids.Keys.Single(k => k.Equals(name,StringComparison.OrdinalIgnoreCase));
@@ -69,6 +75,7 @@ static partial class Sessions
                 or System.ComponentModel.Win32Exception) { /* Process exited or /proc access restricted. */ }
         }
         if (codex.Count > 0) apps.Add(Codex(codex.Min()));
+        if (openBot.HasValue) apps.Add(OpenBot.Detect(openBot.Value));
         if (claude.Count > 0)
         {
             var sessions = ClaudeSessions(claude).ToArray();

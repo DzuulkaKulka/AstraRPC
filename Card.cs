@@ -4,8 +4,10 @@ using System.Text.RegularExpressions;
 record Card(string App, int ProcessId, string Details, string? State)
 {
     internal static string ModelName(Presence p)
+        => string.Join(" · ",p.OtherModels.Prepend(p.State(false)).Select(FormatModel).Where(x=>x.Length>0));
+
+    static string FormatModel(string model)
     {
-        var model = p.State(false);
         model = Regex.Replace(model, @"^gpt-(\d+(?:\.\d+)?)-astra$", "GPT $1 Astra");
         return Regex.Replace(model, @"^claude-(sonnet|opus|haiku)-(\d+)-(\d+)$", m =>
             $"Claude {char.ToUpperInvariant(m.Groups[1].Value[0])}{m.Groups[1].Value[1..]} {m.Groups[2]}.{m.Groups[3]}");
@@ -99,6 +101,8 @@ record Card(string App, int ProcessId, string Details, string? State)
         }
         return items.Select(p => {
             var model = ModelName(p);
+            if(p.App=="OpenBot") return new Card(p.App,p.ProcessId,"OpenBot",
+                Expand("{model}",null,p,items,false,false));
             var details = Line(p,model.Length == 0 ? "Active" : model,project);
             var state = limit && p.HasLimit ? $"{p.Used:0.#}% of 5h limit used" : null;
             return new Card(p.App,p.ProcessId,details,state);

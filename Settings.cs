@@ -9,7 +9,7 @@ record Settings(bool Project = false, bool Limit = true, bool Both = true, bool 
 {
     internal static readonly string FileName = Path.Combine(Sessions.Store,"settings.json");
     internal static readonly string Pending = Path.Combine(Sessions.Store,"setup-pending");
-    internal static readonly string[] Apps = ["Codex","Claude Code","ChatGPT","Cursor","Antigravity"];
+    internal static readonly string[] Apps = ["Codex","Claude Code","ChatGPT","Cursor","Antigravity","OpenBot"];
     public static Settings Read()
     {
         if (File.Exists(FileName)) return Parse(File.ReadAllText(FileName));
@@ -22,6 +22,8 @@ record Settings(bool Project = false, bool Limit = true, bool Both = true, bool 
     public static Settings Parse(string json)
     {
         var s = JsonSerializer.Deserialize<Settings>(json) ?? throw new JsonException();
+        if (s.Order is {Length:5} old && !Apps.Take(5).Except(old).Any())
+            s=s with {Order=[..old,"OpenBot"]};
         if (s.Minutes is < 1 or > 240 || s.Preferred != null && !Apps.Contains(s.Preferred)
             || s.Order != null && (s.Order.Length != Apps.Length || Apps.Except(s.Order).Any()))
             throw new JsonException("Invalid priority or idle timeout.");

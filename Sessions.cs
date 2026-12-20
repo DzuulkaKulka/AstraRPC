@@ -9,12 +9,13 @@ record Presence(string App, DateTime Seen, string? Project = null, string? Model
     [System.Text.Json.Serialization.JsonIgnore]
     public int ProcessId { get; init; } = Environment.ProcessId;
     internal string? Account { get; init; }
+    internal string[] OtherModels { get; init; } = [];
     internal DateTime LimitTime { get; init; }
     public static readonly Dictionary<string,string> Ids = new()
     {
         ["Codex"] = "1517375602662051900", ["Claude Code"] = "1521213655092428923",
         ["Antigravity"] = "1579529336346771537", ["Cursor"] = "1562085628630540318",
-        ["ChatGPT"] = "1102935778570547282"
+        ["ChatGPT"] = "1102935778570547282", ["OpenBot"] = "1054951789318909972"
     };
     public string Details(bool show)
     {
@@ -219,6 +220,7 @@ static partial class Sessions
                 else if (app == "Claude Code") claude.Add(p.Id);
                 else if (p.MainWindowHandle != IntPtr.Zero)
                 {
+                    if (app=="OpenBot") { apps.Add(OpenBot.Detect(p.StartTime.ToUniversalTime())); continue; }
                     var parts = p.MainWindowTitle.Split(" - ");
                     var project = app != "ChatGPT" && parts.Length >= 3 && parts[^1].StartsWith(app) ? parts[^2] : null;
                     apps.Add(new(app,p.StartTime.ToUniversalTime(),project));
@@ -238,7 +240,7 @@ static partial class Sessions
     {
         var ranked = apps.OrderByDescending(a => a.App == preferred)
             .ThenBy(a => order == null ? 0 : Array.IndexOf(order,a.App))
-            .ThenByDescending(a => a.App is "Codex" or "Claude Code")
+            .ThenByDescending(a => a.App is "Codex" or "Claude Code" || a.App=="OpenBot" && (focus=="OpenBot" || a.Model!=null))
             .ThenByDescending(a => a.App == focus).ThenByDescending(a => a.Seen)
             .DistinctBy(a => a.App).ToArray();
         if (both && ranked.FirstOrDefault()?.App is "Codex" or "Claude Code")

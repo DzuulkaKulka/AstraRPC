@@ -77,7 +77,8 @@ sealed class Discord : IDisposable
             current = item.App;
             currentPid = item.ProcessId;
         }
-        var activity = new { details = item.Details, state = item.State, timestamps = new { start } };
+        var activity = new { details = item.Details, state = item.State, timestamps = new { start },
+            status_display_type = item.App=="OpenBot" ? (int?)2 : null };
         if (activity.Equals(previous) && DateTime.UtcNow < refresh) return;
         var nonce = Guid.NewGuid().ToString();
         await Exchange(1, new { cmd = "SET_ACTIVITY", args = new { pid = currentPid, activity }, nonce }, nonce);

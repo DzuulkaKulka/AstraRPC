@@ -138,7 +138,7 @@ async function preview(){
  try{
  const c=await api('preview/'+encodeURIComponent($('app').value),s);if(id!==seq)return;
  $('name').textContent=c.App;$('line1').textContent=c.Details;$('line2').textContent=c.State||'';
- $('symbol').textContent=({'Claude Code':'✳',Codex:'>_',ChatGPT:'◎',Antigravity:'△',Cursor:'◩'})[c.App];
+ $('symbol').textContent=({'Claude Code':'✳',Codex:'>_',ChatGPT:'◎',Antigravity:'△',Cursor:'◩',OpenBot:'◉'})[c.App];
  $('symbol').style.background=({'Claude Code':'#ce7654',Cursor:'#121218',ChatGPT:'#18977d'})[c.App]||'';
  $('hint').textContent=s.Paused?'Paused. This card will stay hidden.':($('app').value==='Combined'&&(!s.Both||s.Separate))?'This template is used when both apps share a card.':'Sample values only. Discord controls the app icon and title. Nothing is published until you save.';
  valid=true;$('error').textContent='';
